@@ -80,6 +80,10 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var correctionLogEnabled: Bool
     /// Log user text as public in `os_log` instead of private. Off by default: typed text stays redacted.
     public var debugLogging: Bool
+    /// Vietnamese mode to restore after a Ctrl+Shift tap switches to English.
+    public var lastVietnameseTypingMode: TypingMode
+    /// Enable the Ctrl+Shift tap (Việt ↔ Anh) and Ctrl+Shift+M (thêm dấu) shortcuts. Ctrl+Shift+Space stays on.
+    public var modeSwitchShortcutsEnabled: Bool
 
     public static let availableGeminiModels: [String] = [
         "gemini-3.5-flash-lite",
@@ -119,7 +123,9 @@ public struct AppConfig: Codable, Equatable, Sendable {
         fixTyposEnabled: Bool = false,
         alwaysShowMenuBarIcon: Bool = false,
         correctionLogEnabled: Bool = true,
-        debugLogging: Bool = false
+        debugLogging: Bool = false,
+        lastVietnameseTypingMode: TypingMode = .smart,
+        modeSwitchShortcutsEnabled: Bool = true
     ) {
         self.typingMode = typingMode
         self.brainStrategy = brainStrategy
@@ -146,6 +152,18 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.alwaysShowMenuBarIcon = alwaysShowMenuBarIcon
         self.correctionLogEnabled = correctionLogEnabled
         self.debugLogging = debugLogging
+        self.lastVietnameseTypingMode = lastVietnameseTypingMode
+        self.modeSwitchShortcutsEnabled = modeSwitchShortcutsEnabled
+    }
+
+    /// Toggles Vietnamese ↔ English, remembering which Vietnamese mode to restore.
+    public mutating func toggleVietnameseEnglish() {
+        if typingMode.isVietnamese {
+            lastVietnameseTypingMode = typingMode
+            typingMode = .english
+        } else {
+            typingMode = lastVietnameseTypingMode.isVietnamese ? lastVietnameseTypingMode : .smart
+        }
     }
 
     public init(from decoder: Decoder) throws {
@@ -176,6 +194,10 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.alwaysShowMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .alwaysShowMenuBarIcon) ?? defaults.alwaysShowMenuBarIcon
         self.correctionLogEnabled = try c.decodeIfPresent(Bool.self, forKey: .correctionLogEnabled) ?? defaults.correctionLogEnabled
         self.debugLogging = try c.decodeIfPresent(Bool.self, forKey: .debugLogging) ?? defaults.debugLogging
+        self.lastVietnameseTypingMode = try c.decodeIfPresent(TypingMode.self, forKey: .lastVietnameseTypingMode)
+            ?? defaults.lastVietnameseTypingMode
+        self.modeSwitchShortcutsEnabled = try c.decodeIfPresent(Bool.self, forKey: .modeSwitchShortcutsEnabled)
+            ?? defaults.modeSwitchShortcutsEnabled
     }
 
     /// Resolves the effective API key (config first, then environment variable `GEMINI_API_KEY`).

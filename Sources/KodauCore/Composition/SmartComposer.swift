@@ -142,6 +142,10 @@ public enum ComposerAction: Equatable, Sendable {
     case hideCandidates
     /// Ctrl+Shift+Space: advance the typing mode; the adapter persists the new config.
     case cycleTypingMode
+    /// Ctrl+Shift tap: toggle Vietnamese ↔ English; the adapter restores `lastVietnameseTypingMode`.
+    case toggleVietnameseEnglish
+    /// Ctrl+Shift+M: toggle automatic ↔ manual diacritic triggering.
+    case toggleTriggerMode
     /// Conversion/learning state changed; the adapter notifies Kodau.app.
     case statsChanged
     /// Briefly highlight these UTF-16 ranges of the marked text (words that changed under the user).
@@ -250,6 +254,14 @@ public final class SmartComposer {
 
     // MARK: - Main Entry Point
 
+    /// A bare Ctrl+Shift tap (detected by the adapter from `flagsChanged`): commit the clause, then toggle
+    /// Vietnamese ↔ English so the adapter can persist the restored `lastVietnameseTypingMode`.
+    public func toggleVietnameseEnglish() -> [ComposerAction] {
+        var actions = commitAllActions()
+        actions.append(.toggleVietnameseEnglish)
+        return actions
+    }
+
     /// Processes one key-down event and returns whether the adapter must consume it.
     public func handleKey(_ key: ComposerKey) -> ComposerResult {
         // The inline retype sub-state (`⌥E`) owns every key until it confirms or cancels.
@@ -265,6 +277,17 @@ public final class SmartComposer {
         if keyCode == 49 && flags.contains(.control) && flags.contains(.shift) && !flags.contains(.command) {
             var actions = commitAllActions()
             actions.append(.cycleTypingMode)
+            return ComposerResult(handled: true, actions: actions)
+        }
+
+        // Toggle automatic ↔ manual diacritic triggering: Ctrl + Shift + M (config-gated).
+        if keyCode == 46 && flags.contains(.control) && flags.contains(.shift)
+            && !flags.contains(.command) && !flags.contains(.option) {
+            guard config.modeSwitchShortcutsEnabled else {
+                return ComposerResult(handled: false, actions: commitAllActions())
+            }
+            var actions = commitAllActions()
+            actions.append(.toggleTriggerMode)
             return ComposerResult(handled: true, actions: actions)
         }
 

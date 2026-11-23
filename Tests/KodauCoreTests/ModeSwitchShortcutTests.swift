@@ -1,0 +1,231 @@
+import Testing
+import Foundation
+@testable import KodauCore
+
+/// Keyboard shortcuts that switch Kodau's internal modes: `⌃⇧M`, the bare `⌃⇧` tap, and the config they persist.
+@Suite("Mode switch shortcuts")
+final class ModeSwitchShortcutTests {
+    private let dbURL: URL
+    private let store: LearningStore
+
+    init() throws {
+        dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kodau-mode-switch-\(UUID().uuidString).sqlite")
+        store = try LearningStore(databaseURL: dbURL)
+    }
+
+    deinit {
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(atPath: dbURL.path + suffix)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func makeComposer(_ config: AppConfig = AppConfig(brainStrategy: .offlineOnly)) -> SmartComposer {
+        let coordinator = SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
+        return SmartComposer(coordinator: coordinator)
+    }
+
+    private func key(_ ch: Character) -> ComposerKey {
+        ComposerKey(keyCode: ch == " " ? 49 : 0, characters: String(ch))
+    }
+
+    private func commits(in actions: [ComposerAction]) -> [String] {
+        actions.compactMap { action in
+            guard case .commit(let text) = action else { return nil }
+            return text
+        }
+    }
+
+    // MARK: - Ctrl+Shift+M
+
+    @Test("Ctrl+Shift+M commits the clause and asks to toggle the trigger mode")
+    func ctrlShiftMTogglesTriggerMode() {
+        let composer = makeComposer()
+        for ch in "hom nay" { _ = composer.handleKey(key(ch)) }
+        #expect(composer.hasActiveBuffer)
+
+        let result = composer.handleKey(
+            ComposerKey(keyCode: 46, characters: "m", modifiers: [.control, .shift])
+        )
+
+        #expect(result.handled == true)
+        #expect(result.actions.contains(.toggleTriggerMode))
+        #expect(commits(in: result.actions) == ["hôm nay"])
+        #expect(composer.hasActiveBuffer == false)
+    }
+
+    @Test("Ctrl+Shift+M is passed through when the mode shortcuts are disabled")
+    func ctrlShiftMIgnoresDisabledShortcuts() {
+        let composer = makeComposer(
+            AppConfig(brainStrategy: .offlineOnly, modeSwitchShortcutsEnabled: false)
+        )
+        for ch in "hom nay" { _ = composer.handleKey(key(ch)) }
+
+        let result = composer.handleKey(
+            ComposerKey(keyCode: 46, characters: "m", modifiers: [.control, .shift])
+        )
+
+        #expect(result.handled == false)
+        #expect(result.actions.contains(.toggleTriggerMode) == false)
+        // The pending clause is still committed before the key passes to the app.
+        #expect(commits(in: result.actions) == ["hôm nay"])
+    }
+
+    @Test("Ctrl+Shift+Space still cycles the typing mode with the shortcuts disabled")
+    func ctrlShiftSpaceAlwaysWorks() {
+        let composer = makeComposer(
+            AppConfig(brainStrategy: .offlineOnly, modeSwitchShortcutsEnabled: false)
+        )
+
+        let result = composer.handleKey(
+            ComposerKey(keyCode: 49, characters: " ", modifiers: [.control, .shift])
+        )
+
+        #expect(result.handled == true)
+        #expect(result.actions.contains(.cycleTypingMode))
+    }
+
+    // MARK: - Ctrl+Shift Tap
+
+    @Test("The tap action commits the clause before toggling Việt ↔ Anh")
+    func tapCommitsComposition() {
+        let composer = makeComposer()
+        for ch in "hom nay" { _ = composer.handleKey(key(ch)) }
+
+        let actions = composer.toggleVietnameseEnglish()
+
+        #expect(commits(in: actions) == ["hôm nay"])
+        #expect(actions.last == .toggleVietnameseEnglish)
+        #expect(composer.hasActiveBuffer == false)
+    }
+
+    @Test("A bare Ctrl+Shift tap fires once")
+    func modifierTapFires() {
+        var tracker = ModifierTapTracker()
+        let start = Date()
+
+        #expect(tracker.handle(modifiers: [.control], at: start) == false)
+        #expect(tracker.handle(modifiers: [.control, .shift], at: start.addingTimeInterval(0.02)) == false)
+        #expect(tracker.handle(modifiers: [.shift], at: start.addingTimeInterval(0.12)) == true)
+        #expect(tracker.handle(modifiers: [], at: start.addingTimeInterval(0.2)) == false)
+    }
+
+    @Test("A tap where Ctrl is released before Shift also fires")
+    func modifierTapFiresOnEitherReleaseOrder() {
+        var tracker = ModifierTapTracker()
+        let start = Date()
+
+        _ = tracker.handle(modifiers: [.control, .shift], at: start)
+        #expect(tracker.handle(modifiers: [.control], at: start.addingTimeInterval(0.1)) == true)
+    }
+
+    @Test("A key pressed in between cancels the tap, and a later tap still works")
+    func modifierTapCancelledByKey() {
+        var tracker = ModifierTapTracker()
+        let start = Date()
+
+        _ = tracker.handle(modifiers: [.control, .shift], at: start)
+        tracker.keyDown()
+        #expect(tracker.handle(modifiers: [.control], at: start.addingTimeInterval(0.1)) == false)
+        #expect(tracker.handle(modifiers: [], at: start.addingTimeInterval(0.2)) == false)
+
+        // A fresh chord afterwards is a valid tap again.
+        _ = tracker.handle(modifiers: [.control, .shift], at: start.addingTimeInterval(1.0))
+        #expect(tracker.handle(modifiers: [], at: start.addingTimeInterval(1.1)) == true)
+    }
+
+    @Test("Holding Cmd while the chord is pressed does not fire")
+    func modifierTapCancelledByCommand() {
+        var tracker = ModifierTapTracker()
+        let start = Date()
+
+        _ = tracker.handle(modifiers: [.control, .shift], at: start)
+        _ = tracker.handle(modifiers: [.control, .shift, .command], at: start.addingTimeInterval(0.05))
+        _ = tracker.handle(modifiers: [.control, .shift], at: start.addingTimeInterval(0.1))
+        #expect(tracker.handle(modifiers: [], at: start.addingTimeInterval(0.2)) == false)
+    }
+
+    @Test("A chord pressed while Cmd is already held does not fire")
+    func modifierTapWithPreHeldCommand() {
+        var tracker = ModifierTapTracker()
+        let start = Date()
+
+        _ = tracker.handle(modifiers: [.command], at: start)
+        _ = tracker.handle(modifiers: [.command, .control, .shift], at: start.addingTimeInterval(0.05))
+        _ = tracker.handle(modifiers: [.command], at: start.addingTimeInterval(0.1))
+        #expect(tracker.handle(modifiers: [], at: start.addingTimeInterval(0.2)) == false)
+    }
+
+    @Test("A chord held longer than the tap window does not fire")
+    func modifierTapTooSlow() {
+        var tracker = ModifierTapTracker()
+        let start = Date()
+
+        _ = tracker.handle(modifiers: [.control, .shift], at: start)
+        #expect(tracker.handle(modifiers: [], at: start.addingTimeInterval(0.9)) == false)
+    }
+
+    // MARK: - Config Persistence
+
+    @Test("Toggling to English remembers the Vietnamese mode and restores it")
+    func toggleRemembersVietnameseMode() {
+        var config = AppConfig(typingMode: .vni, brainStrategy: .offlineOnly)
+
+        config.toggleVietnameseEnglish()
+        #expect(config.typingMode == .english)
+        #expect(config.lastVietnameseTypingMode == .vni)
+
+        config.toggleVietnameseEnglish()
+        #expect(config.typingMode == .vni)
+        #expect(config.lastVietnameseTypingMode == .vni)
+    }
+
+    @Test("Toggling back from English on a fresh config returns to Smart")
+    func toggleDefaultsToSmart() {
+        var config = AppConfig(typingMode: .english)
+
+        config.toggleVietnameseEnglish()
+
+        #expect(config.typingMode == .smart)
+    }
+
+    @Test("An old config.json without the new fields decodes with defaults")
+    func oldConfigDecodes() throws {
+        let json = """
+        {
+          "typingMode": "vni",
+          "brainStrategy": "offline_only",
+          "geminiAPIKey": "",
+          "geminiModel": "gemini-3.5-flash-lite"
+        }
+        """
+
+        let decoded = try JSONDecoder().decode(AppConfig.self, from: Data(json.utf8))
+
+        #expect(decoded.typingMode == .vni)
+        #expect(decoded.lastVietnameseTypingMode == .smart)
+        #expect(decoded.modeSwitchShortcutsEnabled == true)
+    }
+
+    @Test("The new config fields round-trip through JSON")
+    func newFieldsRoundTrip() throws {
+        var config = AppConfig(typingMode: .english)
+        config.lastVietnameseTypingMode = .vni
+        config.modeSwitchShortcutsEnabled = false
+
+        let data = try JSONEncoder().encode(config)
+        let decoded = try JSONDecoder().decode(AppConfig.self, from: data)
+
+        #expect(decoded == config)
+        #expect(decoded.lastVietnameseTypingMode == .vni)
+        #expect(decoded.modeSwitchShortcutsEnabled == false)
+    }
+
+    @Test("The trigger mode toggles between automatic and manual")
+    func triggerModeToggles() {
+        #expect(ConversionTriggerMode.automatic.toggled == .manual)
+        #expect(ConversionTriggerMode.manual.toggled == .automatic)
+    }
+}

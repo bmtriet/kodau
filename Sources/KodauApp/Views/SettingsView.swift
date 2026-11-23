@@ -28,6 +28,7 @@ public struct SettingsView: View {
         PageScaffold("Cài đặt") {
             Form {
                 typingSection
+                shortcutsSection
                 brainSection
                 inputSourceSection
                 advancedSection
@@ -97,6 +98,49 @@ public struct SettingsView: View {
                 }
             ))
             .help("Tắt để dùng kiểu cũ: hoà, khoẻ, thuỷ.")
+        }
+    }
+
+    // MARK: - Phím tắt
+
+    private let shortcutRows: [ShortcutRow] = [
+        ShortcutRow(keys: "⌃⇧Space", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
+        ShortcutRow(keys: "⌃⇧ (nhấn-thả)", action: "Bật / tắt nhanh Việt ↔ Anh"),
+        ShortcutRow(keys: "⌃⇧M", action: "Tự động ↔ Thủ công thêm dấu"),
+        ShortcutRow(keys: "⌥Space", action: "Thêm dấu ngay cho dòng đang gõ"),
+        ShortcutRow(keys: "⌥1…5", action: "Chọn từ gợi ý trong popup"),
+        ShortcutRow(keys: "⌥← / ⌥→", action: "Chuyển từ đang chọn trong câu"),
+        ShortcutRow(keys: "⌥6", action: "Xem thêm dấu của từ đang chọn"),
+        ShortcutRow(keys: "⌥E", action: "Gõ lại riêng từ đang chọn"),
+        ShortcutRow(keys: "⌥Esc", action: "Hoàn tác dấu / giữ nguyên chữ gốc")
+    ]
+
+    private var shortcutsSection: some View {
+        Section {
+            ForEach(shortcutRows) { row in
+                HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                    Text(row.keys)
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 104, alignment: .leading)
+                    Text(row.action)
+                        .font(Typography.body)
+                    Spacer(minLength: 0)
+                }
+            }
+
+            Toggle("Cho phép nhấn-thả ⌃⇧ và ⌃⇧M", isOn: Binding(
+                get: { appState.config.modeSwitchShortcutsEnabled },
+                set: {
+                    appState.config.modeSwitchShortcutsEnabled = $0
+                    appState.saveConfig()
+                }
+            ))
+            .help("Tắt để nhường ⌃⇧M và nhấn-thả ⌃⇧ cho ứng dụng khác. ⌃⇧Space vẫn luôn hoạt động.")
+        } header: {
+            Text("Phím tắt")
+        } footer: {
+            Text("Phím tắt hoạt động trong mọi ứng dụng khi KodauIM đang là nguồn nhập.")
         }
     }
 
@@ -623,4 +667,11 @@ public struct SettingsView: View {
             appState.saveConfig()
         }
     }
+}
+
+private struct ShortcutRow: Identifiable {
+    let keys: String
+    let action: String
+
+    var id: String { keys }
 }

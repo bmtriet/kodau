@@ -72,6 +72,9 @@ final class KodauIMController: IMKInputController {
 
     private var hasActiveBuffer: Bool { composer.hasActiveBuffer }
 
+    /// Detects a bare Ctrl+Shift tap (no other key in between) to toggle Việt ↔ Anh.
+    private var modifierTap = ModifierTapTracker()
+
     // MARK: - Lifecycle
 
     override func activateServer(_ sender: Any!) {
@@ -97,7 +100,7 @@ final class KodauIMController: IMKInputController {
     }
 
     override func recognizedEvents(_ sender: Any!) -> Int {
-        return Int(NSEvent.EventTypeMask.keyDown.rawValue)
+        return Int(NSEvent.EventTypeMask.keyDown.rawValue | NSEvent.EventTypeMask.flagsChanged.rawValue)
     }
 
     override func selectionRange() -> NSRange {
@@ -111,12 +114,23 @@ final class KodauIMController: IMKInputController {
     // MARK: - Main Event Handler
 
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
-        guard let event = event, event.type == .keyDown else {
+        guard let event = event else {
             return false
         }
 
         runtime.reloadConfigIfNeeded()
         activeClientObject = sender as AnyObject?
+
+        if event.type == .flagsChanged {
+            return handleModifierFlags(event, client: sender)
+        }
+
+        guard event.type == .keyDown else {
+            return false
+        }
+
+        // Any real key cancels a pending bare Ctrl+Shift tap.
+        modifierTap.keyDown()
 
         // Any key cancels a pending automatic popup: it only appears after a real typing pause.
         cancelPendingCandidateShow()
@@ -142,19 +156,36 @@ final class KodauIMController: IMKInputController {
     }
 
     private func composerKey(from event: NSEvent) -> ComposerKey {
+        return ComposerKey(
+            keyCode: event.keyCode,
+            characters: event.characters,
+            modifiers: composerModifiers(from: event),
+            isRepeat: event.isARepeat
+        )
+    }
+
+    private func composerModifiers(from event: NSEvent) -> ComposerModifiers {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         var modifiers: ComposerModifiers = []
         if flags.contains(.shift) { modifiers.insert(.shift) }
         if flags.contains(.option) { modifiers.insert(.option) }
         if flags.contains(.command) { modifiers.insert(.command) }
         if flags.contains(.control) { modifiers.insert(.control) }
+        return modifiers
+    }
 
-        return ComposerKey(
-            keyCode: event.keyCode,
-            characters: event.characters,
-            modifiers: modifiers,
-            isRepeat: event.isARepeat
-        )
+    /// A bare Ctrl+Shift press+release (nothing in between) toggles Vietnamese ↔ English. Modifier events are
+    /// never consumed, so apps still receive them and `⌃⇧<key>` shortcuts keep working (a key-down cancels).
+    private func handleModifierFlags(_ event: NSEvent, client sender: Any!) -> Bool {
+        guard runtime.config.modeSwitchShortcutsEnabled else {
+            modifierTap.reset()
+            return false
+        }
+        if modifierTap.handle(modifiers: composerModifiers(from: event)) {
+            apply(composer.toggleVietnameseEnglish(), client: sender)
+            showModeHUD(runtime.config.typingMode.hudName, near: sender)
+        }
+        return false
     }
 
     // MARK: - Applying Composer Actions
@@ -189,8 +220,20 @@ final class KodauIMController: IMKInputController {
 
             case .cycleTypingMode:
                 runtime.updateConfig { cfg in
+                    if cfg.typingMode.isVietnamese {
+                        cfg.lastVietnameseTypingMode = cfg.typingMode
+                    }
                     cfg.typingMode = cfg.typingMode.next
                 }
+                showModeHUD(runtime.config.typingMode.hudName, near: sender)
+
+            case .toggleVietnameseEnglish:
+                runtime.updateConfig { $0.toggleVietnameseEnglish() }
+                showModeHUD(runtime.config.typingMode.hudName, near: sender)
+
+            case .toggleTriggerMode:
+                runtime.updateConfig { $0.triggerMode = $0.triggerMode.toggled }
+                showModeHUD(runtime.config.triggerMode.hudName, near: sender)
 
             case .statsChanged:
                 runtime.notifyStatsChanged()
@@ -201,6 +244,21 @@ final class KodauIMController: IMKInputController {
             case .recordCorrection(let event):
                 recordCorrection(event, client: sender)
             }
+        }
+    }
+
+    // MARK: - Mode HUD
+
+    /// Shows the small non-activating HUD near the caret (bottom-center of the screen when the caret is unknown).
+    private func showModeHUD(_ title: String, near sender: Any!) {
+        var caretRect = NSRect.zero
+        if let textInput = sender as? IMKTextInput {
+            let selection = textInput.selectedRange()
+            let index = selection.location != NSNotFound ? max(0, selection.location - 1) : 0
+            _ = textInput.attributes(forCharacterIndex: index, lineHeightRectangle: &caretRect)
+        }
+        MainActor.assumeIsolated {
+            ModeHUDController.shared.show(title, near: caretRect)
         }
     }
 
@@ -476,6 +534,19 @@ final class KodauIMController: IMKInputController {
         let selRange = NSRange(location: length, length: 0)
         let repRange = NSRange(location: NSNotFound, length: 0)
         textInput.setMarkedText(attributed, selectionRange: selRange, replacementRange: repRange)
+        logClientState("setMarked", textLength: length, client: textInput)
+    }
+
+    /// Records how the client reacted to a marked-text/commit call: its bundle id and the marked/selected ranges it
+    /// reports afterwards. Never logs text. Used to diagnose clients (xterm.js terminals, Electron) that drop or
+    /// commit compositions on their own.
+    private func logClientState(_ op: String, textLength: Int, client textInput: IMKTextInput) {
+        let marked = textInput.markedRange()
+        let selected = textInput.selectedRange()
+        func fmt(_ r: NSRange) -> String { r.location == NSNotFound ? "none" : "\(r.location)+\(r.length)" }
+        KodauLog.compose.notice(
+            "\(op, privacy: .public) app=\(textInput.bundleIdentifier() ?? "?", privacy: .public) len=\(textLength) marked=\(fmt(marked), privacy: .public) sel=\(fmt(selected), privacy: .public)"
+        )
     }
 
     /// Highlights the words that changed under the user for ~1 s, then re-sets the marked text without it.
@@ -535,6 +606,7 @@ final class KodauIMController: IMKInputController {
             selectionRange: NSRange(location: 0, length: 0),
             replacementRange: NSRange(location: NSNotFound, length: 0)
         )
+        logClientState("clearMarked", textLength: 0, client: textInput)
     }
 
     private func commitLiteral(_ text: String, client sender: Any!) {
@@ -543,6 +615,7 @@ final class KodauIMController: IMKInputController {
         // may already have moved the selection by the time `commitComposition` is called).
         let marked = textInput.markedRange()
         textInput.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        logClientState("commit", textLength: (text as NSString).length, client: textInput)
 
         rememberCommittedWords(text)
         if editSession != nil {
@@ -581,6 +654,15 @@ final class KodauIMController: IMKInputController {
         menu.addItem(statsItem)
         menu.addItem(.separator())
 
+        let shortcutsHint = NSMenuItem(
+            title: "⌃⇧Space xoay chế độ · nhấn-thả ⌃⇧ Việt ↔ Anh · ⌃⇧M Tự động / Thủ công",
+            action: nil,
+            keyEquivalent: ""
+        )
+        shortcutsHint.isEnabled = false
+        menu.addItem(shortcutsHint)
+        menu.addItem(.separator())
+
         // Typing mode items
         for mode in TypingMode.allCases {
             let item = NSMenuItem(
@@ -598,7 +680,7 @@ final class KodauIMController: IMKInputController {
 
         // Conversion trigger mode items (Automatic vs Manual Option+Space)
         let triggerHeader = NSMenuItem(
-            title: "Chế độ thêm dấu: Tự động / Thủ công (⌥Space, cả Smart và VNI)",
+            title: "Chế độ thêm dấu: Tự động / Thủ công (⌥Space, cả Smart và VNI) · ⌃⇧M",
             action: nil,
             keyEquivalent: ""
         )

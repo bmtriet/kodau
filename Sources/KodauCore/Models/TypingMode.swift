@@ -36,6 +36,18 @@ public enum TypingMode: String, Codable, CaseIterable, Identifiable, Sendable {
         case .english: return .smart
         }
     }
+
+    /// True for the modes that restore Vietnamese diacritics.
+    public var isVietnamese: Bool { self != .english }
+
+    /// Short label shown in the floating mode HUD.
+    public var hudName: String {
+        switch self {
+        case .smart: return "Kodau · Thông minh"
+        case .vni: return "Kodau · VNI"
+        case .english: return "Kodau · Tiếng Anh"
+        }
+    }
 }
 
 /// Controls how the Smart Mode resolves Vietnamese diacritics relative to Gemini API vs Local Brain.
@@ -86,6 +98,18 @@ public enum ConversionTriggerMode: String, Codable, CaseIterable, Identifiable, 
         switch self {
         case .automatic: return "Tự động bỏ dấu ngay khi bấm Space, dấu câu, xuống dòng hoặc tạm dừng. Bấm ⌥Space để ép thêm dấu ngay."
         case .manual: return "Giữ nguyên chữ không dấu khi gõ; chỉ chuyển có dấu khi bạn bấm phím tắt Option + Space."
+        }
+    }
+
+    public var toggled: ConversionTriggerMode {
+        self == .automatic ? .manual : .automatic
+    }
+
+    /// Label shown in the floating mode HUD.
+    public var hudName: String {
+        switch self {
+        case .automatic: return "Thêm dấu: Tự động"
+        case .manual: return "Thêm dấu: Thủ công (⌥Space)"
         }
     }
 }
