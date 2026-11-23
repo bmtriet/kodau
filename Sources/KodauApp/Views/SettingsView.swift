@@ -105,7 +105,7 @@ public struct SettingsView: View {
 
     private let shortcutRows: [ShortcutRow] = [
         ShortcutRow(keys: "⌃⇧Space", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
-        ShortcutRow(keys: "⌃⇧ (nhấn-thả)", action: "Bật / tắt nhanh Việt ↔ Anh"),
+        ShortcutRow(keys: "⌃⇧ (nhấn-thả)", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
         ShortcutRow(keys: "⌃⇧M", action: "Tự động ↔ Thủ công thêm dấu"),
         ShortcutRow(keys: "⌥Space", action: "Thêm dấu ngay cho dòng đang gõ"),
         ShortcutRow(keys: "⌥1…5", action: "Chọn từ gợi ý trong popup"),

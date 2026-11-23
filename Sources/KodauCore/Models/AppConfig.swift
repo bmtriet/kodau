@@ -82,7 +82,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var debugLogging: Bool
     /// Vietnamese mode to restore after a Ctrl+Shift tap switches to English.
     public var lastVietnameseTypingMode: TypingMode
-    /// Enable the Ctrl+Shift tap (Việt ↔ Anh) and Ctrl+Shift+M (thêm dấu) shortcuts. Ctrl+Shift+Space stays on.
+    /// Enable the Ctrl+Shift tap (cycle Smart → VNI → English) and Ctrl+Shift+M (thêm dấu) shortcuts. Ctrl+Shift+Space stays on.
     public var modeSwitchShortcutsEnabled: Bool
 
     public static let availableGeminiModels: [String] = [

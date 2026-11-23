@@ -72,7 +72,7 @@ final class KodauIMController: IMKInputController {
 
     private var hasActiveBuffer: Bool { composer.hasActiveBuffer }
 
-    /// Detects a bare Ctrl+Shift tap (no other key in between) to toggle Việt ↔ Anh.
+    /// Detects a bare Ctrl+Shift tap (no other key in between) to cycle Smart → VNI → English.
     private var modifierTap = ModifierTapTracker()
 
     // MARK: - Lifecycle
@@ -174,7 +174,7 @@ final class KodauIMController: IMKInputController {
         return modifiers
     }
 
-    /// A bare Ctrl+Shift press+release (nothing in between) toggles Vietnamese ↔ English. Modifier events are
+    /// A bare Ctrl+Shift press+release (nothing in between) cycles Smart → VNI → English. Modifier events are
     /// never consumed, so apps still receive them and `⌃⇧<key>` shortcuts keep working (a key-down cancels).
     private func handleModifierFlags(_ event: NSEvent, client sender: Any!) -> Bool {
         guard runtime.config.modeSwitchShortcutsEnabled else {
@@ -182,8 +182,7 @@ final class KodauIMController: IMKInputController {
             return false
         }
         if modifierTap.handle(modifiers: composerModifiers(from: event)) {
-            apply(composer.toggleVietnameseEnglish(), client: sender)
-            showModeHUD(runtime.config.typingMode.hudName, near: sender)
+            apply(composer.cycleTypingModeFromModifierTap(), client: sender)
         }
         return false
     }
@@ -225,10 +224,6 @@ final class KodauIMController: IMKInputController {
                     }
                     cfg.typingMode = cfg.typingMode.next
                 }
-                showModeHUD(runtime.config.typingMode.hudName, near: sender)
-
-            case .toggleVietnameseEnglish:
-                runtime.updateConfig { $0.toggleVietnameseEnglish() }
                 showModeHUD(runtime.config.typingMode.hudName, near: sender)
 
             case .toggleTriggerMode:
@@ -655,7 +650,7 @@ final class KodauIMController: IMKInputController {
         menu.addItem(.separator())
 
         let shortcutsHint = NSMenuItem(
-            title: "⌃⇧Space xoay chế độ · nhấn-thả ⌃⇧ Việt ↔ Anh · ⌃⇧M Tự động / Thủ công",
+            title: "⌃⇧ hoặc ⌃⇧Space: Thông minh → VNI → Anh · ⌃⇧M Tự động / Thủ công",
             action: nil,
             keyEquivalent: ""
         )

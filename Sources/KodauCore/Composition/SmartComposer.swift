@@ -142,8 +142,6 @@ public enum ComposerAction: Equatable, Sendable {
     case hideCandidates
     /// Ctrl+Shift+Space: advance the typing mode; the adapter persists the new config.
     case cycleTypingMode
-    /// Ctrl+Shift tap: toggle Vietnamese ↔ English; the adapter restores `lastVietnameseTypingMode`.
-    case toggleVietnameseEnglish
     /// Ctrl+Shift+M: toggle automatic ↔ manual diacritic triggering.
     case toggleTriggerMode
     /// Conversion/learning state changed; the adapter notifies Kodau.app.
@@ -254,11 +252,11 @@ public final class SmartComposer {
 
     // MARK: - Main Entry Point
 
-    /// A bare Ctrl+Shift tap (detected by the adapter from `flagsChanged`): commit the clause, then toggle
-    /// Vietnamese ↔ English so the adapter can persist the restored `lastVietnameseTypingMode`.
-    public func toggleVietnameseEnglish() -> [ComposerAction] {
+    /// A bare Ctrl+Shift tap (detected by the adapter from `flagsChanged`): commit the clause, then advance the
+    /// typing mode Smart → VNI → English, same as Ctrl+Shift+Space.
+    public func cycleTypingModeFromModifierTap() -> [ComposerAction] {
         var actions = commitAllActions()
-        actions.append(.toggleVietnameseEnglish)
+        actions.append(.cycleTypingMode)
         return actions
     }
 

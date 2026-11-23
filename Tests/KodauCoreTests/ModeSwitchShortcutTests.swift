@@ -89,15 +89,15 @@ final class ModeSwitchShortcutTests {
 
     // MARK: - Ctrl+Shift Tap
 
-    @Test("The tap action commits the clause before toggling Việt ↔ Anh")
+    @Test("The tap action commits the clause before cycling the typing mode")
     func tapCommitsComposition() {
         let composer = makeComposer()
         for ch in "hom nay" { _ = composer.handleKey(key(ch)) }
 
-        let actions = composer.toggleVietnameseEnglish()
+        let actions = composer.cycleTypingModeFromModifierTap()
 
         #expect(commits(in: actions) == ["hôm nay"])
-        #expect(actions.last == .toggleVietnameseEnglish)
+        #expect(actions.last == .cycleTypingMode)
         #expect(composer.hasActiveBuffer == false)
     }
 
