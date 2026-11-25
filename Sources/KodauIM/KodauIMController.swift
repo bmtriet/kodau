@@ -24,6 +24,9 @@ final class KodauIMController: IMKInputController {
     /// In-flight debounced Gemini refinement (one per controller).
     private var refinementTask: Task<Void, Never>?
 
+    /// `punctuationOrPause` idle-conversion timer; superseded by every new keystroke.
+    private var idleConversionTask: DispatchWorkItem?
+
     /// Pending debounced candidate popup show (automatic popups wait for a typing pause).
     private var pendingCandidateShow: DispatchWorkItem?
     /// Candidate popup currently on screen, used to update it in place instead of hiding and re-showing.
@@ -89,11 +92,13 @@ final class KodauIMController: IMKInputController {
         finalizeEditSession(client: sender)
         refinementTask?.cancel()
         refinementTask = nil
+        cancelIdleConversion()
         hideCandidatePopup()
         super.deactivateServer(sender)
     }
 
     override func commitComposition(_ sender: Any!) {
+        cancelIdleConversion()
         apply(composer.commitAll(), client: sender)
         // Usually triggered by a mouse click / app switch: the edited word is final now.
         finalizeEditSession(client: sender)
@@ -134,8 +139,9 @@ final class KodauIMController: IMKInputController {
 
         // Any key cancels a pending automatic popup: it only appears after a real typing pause.
         cancelPendingCandidateShow()
-        // A new keystroke also ends the "these words changed" flash.
+        // A new keystroke also ends the "these words changed" flash and supersedes any idle conversion.
         clearFlash()
+        cancelIdleConversion()
 
         if handleCorrectionToastHotkey(event) {
             return true
@@ -208,6 +214,9 @@ final class KodauIMController: IMKInputController {
                 refinementTask?.cancel()
                 refinementTask = nil
 
+            case .scheduleIdleConversion(let version, let delayMs):
+                scheduleIdleConversion(version: version, delayMs: delayMs)
+
             case .backgroundDistill(let raw, let context):
                 backgroundDistill(raw: raw, context: context)
 
@@ -227,7 +236,7 @@ final class KodauIMController: IMKInputController {
                 showModeHUD(runtime.config.typingMode.hudName, near: sender)
 
             case .toggleTriggerMode:
-                runtime.updateConfig { $0.triggerMode = $0.triggerMode.toggled }
+                runtime.updateConfig { $0.triggerMode = $0.triggerMode.next }
                 showModeHUD(runtime.config.triggerMode.hudName, near: sender)
 
             case .statsChanged:
@@ -324,6 +333,28 @@ final class KodauIMController: IMKInputController {
                 self.applyOutsideKeyEvent(actions, client: clientObj)
             }
         }
+    }
+
+    /// Schedules (or reschedules) the `punctuationOrPause` idle conversion. Any previous timer is cancelled; the
+    /// version check inside `handleIdle` discards a timer that a newer keystroke already superseded.
+    private func scheduleIdleConversion(version: UInt64, delayMs: Int) {
+        idleConversionTask?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.idleConversionTask = nil
+            guard let client = self.activeClientObject else { return }
+            let actions = self.composer.handleIdle(version: version)
+            guard !actions.isEmpty else { return }
+            // Out-of-key-event path: Chromium/Electron defer the marked-text update to the next keystroke.
+            self.applyOutsideKeyEvent(actions, client: client)
+        }
+        idleConversionTask = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, delayMs)), execute: work)
+    }
+
+    private func cancelIdleConversion() {
+        idleConversionTask?.cancel()
+        idleConversionTask = nil
     }
 
     private func backgroundDistill(raw: String, context: String) {
@@ -650,7 +681,7 @@ final class KodauIMController: IMKInputController {
         menu.addItem(.separator())
 
         let shortcutsHint = NSMenuItem(
-            title: "⌃⇧ hoặc ⌃⇧Space: Thông minh → VNI → Anh · ⌃⇧M Tự động / Thủ công",
+            title: "⌃⇧ hoặc ⌃⇧Space: Thông minh → VNI → Anh · ⌃⇧M Xoay kiểu thêm dấu",
             action: nil,
             keyEquivalent: ""
         )
@@ -673,9 +704,9 @@ final class KodauIMController: IMKInputController {
 
         menu.addItem(.separator())
 
-        // Conversion trigger mode items (Automatic vs Manual Option+Space)
+        // Conversion trigger mode items (Automatic / Punctuation & pause / Manual Option+Space)
         let triggerHeader = NSMenuItem(
-            title: "Chế độ thêm dấu: Tự động / Thủ công (⌥Space, cả Smart và VNI) · ⌃⇧M",
+            title: "Chế độ thêm dấu (⌥Space luôn thêm dấu ngay) · ⌃⇧M xoay vòng",
             action: nil,
             keyEquivalent: ""
         )

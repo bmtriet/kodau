@@ -127,7 +127,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         self.config = newConfig
         if modeChanged {
             resetAllBuffers(clearContext: true)
-        } else if triggerModeChanged && newConfig.triggerMode == .manual {
+        } else if triggerModeChanged && newConfig.triggerMode.keepsRawWhileTyping {
             pendingSmartTask?.cancel()
             pendingSmartTask = nil
         }
@@ -368,7 +368,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
                     return nil
                 }
                 // Manual trigger mode consumes the key so the non-breaking space is never typed.
-                if config.triggerMode == .manual {
+                if config.triggerMode.keepsRawWhileTyping {
                     return true
                 }
             }
@@ -576,9 +576,9 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         finalizeInlineVNIIfNeeded()
         currentWordBuffer = ""
 
-        // Manual Trigger Mode: do NOT auto-convert and do NOT auto-call Gemini on Space/Punctuation/Return.
+        // Manual / punctuationOrPause (legacy path): do NOT auto-convert on Space/Punctuation/Return.
         // Accumulate the full line/clause in buffers so Option+Space can convert it on demand!
-        if config.triggerMode == .manual {
+        if config.triggerMode.keepsRawWhileTyping {
             bufferVersion &+= 1
             if isReturn {
                 appendToContext(&precedingContext, text: displayedClauseBuffer)

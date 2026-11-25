@@ -20,7 +20,9 @@ final class SmartComposerStabilityTests {
         }
     }
 
-    private func makeComposer(_ config: AppConfig = AppConfig(brainStrategy: .offlineOnly)) -> SmartComposer {
+    private func makeComposer(
+        _ config: AppConfig = AppConfig(brainStrategy: .offlineOnly, triggerMode: .automatic)
+    ) -> SmartComposer {
         let coordinator = SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
         return SmartComposer(coordinator: coordinator)
     }
@@ -151,7 +153,7 @@ final class SmartComposerStabilityTests {
 
     @Test("Gemini may still override a settled word, and the new surface stays settled")
     func geminiOverridesSettledWord() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         _ = type("toi ban hom nay", into: composer)
         let firstSpace = space(in: composer)
         guard let request = scheduledRequest(in: firstSpace.actions) else {
@@ -181,7 +183,7 @@ final class SmartComposerStabilityTests {
 
     @Test("Gemini never overrides an explicitly locked word")
     func geminiCannotOverrideLock() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
 
         // Inline VNI locks `bàn` explicitly.
         _ = type("toi ban", into: composer)

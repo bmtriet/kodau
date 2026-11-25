@@ -22,7 +22,9 @@ final class SmartComposerTests {
 
     // MARK: - Helpers
 
-    private func makeComposer(_ config: AppConfig = AppConfig(brainStrategy: .offlineOnly)) -> SmartComposer {
+    private func makeComposer(
+        _ config: AppConfig = AppConfig(brainStrategy: .offlineOnly, triggerMode: .automatic)
+    ) -> SmartComposer {
         let coordinator = SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
         return SmartComposer(coordinator: coordinator)
     }
@@ -296,6 +298,7 @@ final class SmartComposerTests {
             brainStrategy: .cloudFirst,
             geminiAPIKey: "test-key",
             debounceMilliseconds: 450,
+            triggerMode: .automatic,
             geminiTiming: .perSentence,
             sentencePauseMilliseconds: 1500
         ))
@@ -315,6 +318,7 @@ final class SmartComposerTests {
             brainStrategy: .cloudFirst,
             geminiAPIKey: "test-key",
             debounceMilliseconds: 450,
+            triggerMode: .automatic,
             geminiTiming: .realtime,
             sentencePauseMilliseconds: 1500
         ))
@@ -503,7 +507,7 @@ final class SmartComposerTests {
 
     @Test("A Gemini change to an unambiguous word flashes it and does not nag with the popup")
     func refinementFlashesUnambiguousChange() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         type("hom nay", into: composer)
         let space = composer.handleKey(key(" "))
         guard let request = scheduledRequest(in: space.actions) else {
@@ -530,7 +534,7 @@ final class SmartComposerTests {
 
     @Test("A Gemini change to a genuinely ambiguous word flashes and still shows the popup")
     func refinementPopsForAmbiguousChange() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         type("toi ban hang", into: composer)
         let space = composer.handleKey(key(" "))
         guard let request = scheduledRequest(in: space.actions) else {
@@ -570,7 +574,7 @@ final class SmartComposerTests {
 
     @Test("A refinement requested before more letters were typed is discarded")
     func staleRefinementAfterTypingIsDiscarded() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         type("hom", into: composer)
         let first = composer.handleKey(key(" "))
         guard let request = scheduledRequest(in: first.actions) else {
@@ -590,7 +594,7 @@ final class SmartComposerTests {
 
     @Test("Option+Escape after a Gemini change reverts only that word, keeps composing, and locks it")
     func optionEscapeRevertsOnlyGeminiChanges() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         type("hom nay", into: composer)
         let space = composer.handleKey(key(" "))
         guard let request = scheduledRequest(in: space.actions) else {
@@ -789,7 +793,7 @@ final class SmartComposerTests {
 
     @Test("Option+E retypes only the middle word and keeps later words untouched")
     func optionERetypesMiddleWord() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         type("toi di ban nay", into: composer)
         _ = composer.handleKey(key(" "))
         guard focusWord(2, in: composer) else {
@@ -1035,7 +1039,7 @@ final class SmartComposerTests {
 
     @Test("Rejecting a Gemini change logs one reject_gemini event per changed word")
     func rejectGeminiIsLogged() {
-        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key"))
+        let composer = makeComposer(AppConfig(brainStrategy: .cloudFirst, geminiAPIKey: "test-key", triggerMode: .automatic))
         _ = type("hom nay", into: composer)
         let space = composer.handleKey(key(" "))
         guard let request = scheduledRequest(in: space.actions) else {
@@ -1103,6 +1107,103 @@ final class SmartComposerTests {
         #expect((shown?.candidates.count ?? 0) > 1, "got: \(String(describing: shown?.candidates))")
     }
 
+
+    // MARK: - Punctuation / Pause Trigger Mode
+
+    private func makePauseComposer(idleMs: Int = 1000) -> SmartComposer {
+        var config = AppConfig(brainStrategy: .offlineOnly, triggerMode: .punctuationOrPause)
+        config.idleConversionMilliseconds = idleMs
+        return makeComposer(config)
+    }
+
+    @Test("punctuationOrPause keeps raw marked text while typing")
+    func pauseModeKeepsRawWhileTyping() {
+        let composer = makePauseComposer()
+        let actions = type("toi di hoc", into: composer)
+
+        #expect(commits(in: actions).isEmpty)
+        #expect(composer.markedText == "toi di hoc")
+    }
+
+    @Test("punctuationOrPause converts at a comma but keeps the clause marked")
+    func pauseModeConvertsAtComma() {
+        let composer = makePauseComposer()
+        type("toi di hoc", into: composer)
+
+        let comma = composer.handleKey(ComposerKey(keyCode: 43, characters: ","))
+
+        #expect(comma.handled == true)
+        #expect(commits(in: comma.actions).isEmpty, "the clause stays marked, not committed")
+        #expect(composer.hasActiveBuffer == true)
+        #expect(composer.markedText == "tôi đi học,")
+    }
+
+    @Test("punctuationOrPause commits the sentence at the next non-space character after . ! ?")
+    func pauseModeCommitsAtNextSentence() {
+        let composer = makePauseComposer()
+        type("toi di hoc", into: composer)
+        _ = composer.handleKey(ComposerKey(keyCode: 43, characters: ","))
+        _ = composer.handleKey(ComposerKey(keyCode: 47, characters: "."))
+        _ = composer.handleKey(key(" "))
+        #expect(composer.hasActiveBuffer == true)
+
+        let next = composer.handleKey(key("b"))
+
+        let committed = commits(in: next.actions)
+        #expect(committed.count == 1)
+        #expect(committed.first?.contains("tôi") == true, "got: \(String(describing: committed.first))")
+        #expect(committed.first?.contains(".") == true)
+        // The new character starts a fresh raw clause.
+        #expect(composer.markedText == "b")
+    }
+
+    @Test("punctuationOrPause emits an idle-conversion action while raw text remains")
+    func pauseModeSchedulesIdle() {
+        let composer = makePauseComposer(idleMs: 1000)
+        let actions = type("toi di", into: composer)
+
+        var scheduled: (version: UInt64, delayMs: Int)?
+        for action in actions {
+            if case .scheduleIdleConversion(let version, let delayMs) = action {
+                scheduled = (version, delayMs)
+            }
+        }
+        let request = scheduled
+        #expect(request != nil)
+        #expect(request?.delayMs == 1000)
+
+        // The scheduled version matches the live clause: converting now works.
+        let idle = composer.handleIdle(version: request?.version ?? 0)
+        #expect(!idle.isEmpty)
+        #expect(composer.markedText == "tôi đi")
+    }
+
+    @Test("handleIdle with a stale version returns no actions")
+    func handleIdleStaleVersion() {
+        let composer = makePauseComposer()
+        type("toi di", into: composer)
+        let stale = composer.handleKey(key("x")).actions
+        var version: UInt64?
+        for action in stale {
+            if case .scheduleIdleConversion(let v, _) = action { version = v }
+        }
+        // Type more so the recorded version is now stale.
+        _ = composer.handleKey(key("y"))
+
+        #expect(composer.handleIdle(version: version ?? 0).isEmpty)
+    }
+
+    @Test("Return in punctuationOrPause commits the converted text and passes through")
+    func pauseModeReturnCommitsConverted() {
+        let composer = makePauseComposer()
+        type("toi di hoc", into: composer)
+
+        let result = composer.handleKey(ComposerKey(keyCode: 36, characters: "\r"))
+
+        #expect(result.handled == false)
+        #expect(commits(in: result.actions) == ["tôi đi học"])
+        #expect(composer.hasActiveBuffer == false)
+    }
 
     @Test("Manual mode keeps a long message with symbols marked until Option+Space")
     func manualModeKeepsLongMessageMarked() {

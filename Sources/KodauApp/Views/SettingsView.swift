@@ -72,6 +72,26 @@ public struct SettingsView: View {
             }
             .help("⌥Space luôn thêm dấu ngay cho dòng đang gõ.")
 
+            if appState.config.triggerMode == .punctuationOrPause {
+                sliderRow(
+                    title: "Thời gian dừng để thêm dấu",
+                    valueText: String(format: "%.2f giây", Double(appState.config.idleConversionMilliseconds) / 1000.0),
+                    help: "Sau khoảng thời gian này không gõ, Kodau tự thêm dấu cho đoạn đang viết."
+                ) {
+                    Slider(
+                        value: Binding(
+                            get: { Double(appState.config.idleConversionMilliseconds) },
+                            set: {
+                                appState.config.idleConversionMilliseconds = Int($0.rounded())
+                                appState.saveConfig()
+                            }
+                        ),
+                        in: 500...3000,
+                        step: 250
+                    )
+                }
+            }
+
             Toggle("Popup gợi ý từ sau khi thêm dấu", isOn: Binding(
                 get: { appState.config.showCandidateHUD },
                 set: {
@@ -106,7 +126,7 @@ public struct SettingsView: View {
     private let shortcutRows: [ShortcutRow] = [
         ShortcutRow(keys: "⌃⇧Space", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
         ShortcutRow(keys: "⌃⇧ (nhấn-thả)", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
-        ShortcutRow(keys: "⌃⇧M", action: "Tự động ↔ Thủ công thêm dấu"),
+        ShortcutRow(keys: "⌃⇧M", action: "Xoay kiểu thêm dấu: Tự động → Theo dấu câu → Thủ công"),
         ShortcutRow(keys: "⌥Space", action: "Thêm dấu ngay cho dòng đang gõ"),
         ShortcutRow(keys: "⌥1…5", action: "Chọn từ gợi ý trong popup"),
         ShortcutRow(keys: "⌥← / ⌥→", action: "Chuyển từ đang chọn trong câu"),

@@ -134,6 +134,9 @@ public enum ComposerAction: Equatable, Sendable {
     case scheduleRefinement(RefinementRequest)
     /// Cancel any in-flight scheduled refinement.
     case cancelRefinement
+    /// `punctuationOrPause` mode: after `delayMs` of no typing, call `handleIdle(version:)` and apply the result.
+    /// Any new keystroke bumps `clauseVersion`, so a stale timer simply yields no actions.
+    case scheduleIdleConversion(version: UInt64, delayMs: Int)
     /// Fire-and-forget `convertSmart` purely for learning; result ignored.
     case backgroundDistill(raw: String, context: String)
     /// Show quick-fix alternatives (only emitted when the HUD is enabled and there is a real choice).
@@ -195,6 +198,21 @@ public final class SmartComposer {
     private var clauseVersion: UInt64 = 0
     private var geminiRefinedVersion: UInt64 = 0
     private var manualConvertedVersion: UInt64 = 0
+
+    /// `punctuationOrPause` mode: a sentence-ending `. ! ?` was typed, so the next non-space character starts a
+    /// new clause (the displayed clause is committed first).
+    private var sentenceEnded = false
+    /// `punctuationOrPause` mode: how many leading words were already converted (at a `,` / idle / `⌥Space`).
+    /// The next conversion keeps their on-screen surface (Gemini may still improve them), so a later local pass
+    /// over the longer clause never reverts a word the user already saw fixed.
+    private var convertedWordCount = 0
+
+    /// True when the marked clause contains raw text this version has not converted yet.
+    private var hasUnconvertedClauseText: Bool {
+        !rawClause.isEmpty
+            && manualConvertedVersion != clauseVersion
+            && geminiRefinedVersion != clauseVersion
+    }
 
     /// Ambiguous word the candidate popup and `⌥1..5` currently act on.
     private var focusedWordIndex: Int?
@@ -301,7 +319,7 @@ public final class SmartComposer {
                     }
                 } else if !rawClause.isEmpty {
                     return ComposerResult(handled: true, actions: pending + triggerManualConversion())
-                } else if config.triggerMode == .manual {
+                } else if config.triggerMode.keepsRawWhileTyping {
                     return ComposerResult(handled: true, actions: pending)
                 }
             }
@@ -486,14 +504,37 @@ public final class SmartComposer {
     private func handleSmartCharacter(_ ch: Character) -> ComposerResult {
         let cfg = config
 
+        // `punctuationOrPause`: the sentence ended at `. ! ?`; the next non-space character starts a new clause.
+        // Commit the whole displayed clause (including trailing spaces) first, then handle this character fresh.
+        var prefix: [ComposerAction] = []
+        if cfg.typingMode == .smart, cfg.triggerMode == .punctuationOrPause, sentenceEnded, ch != " " {
+            prefix = commitAllActions()
+            sentenceEnded = false
+        }
+
+        let result = handleSmartCharacterCore(ch)
+
+        var actions = prefix + result.actions
+        if cfg.triggerMode == .punctuationOrPause, hasUnconvertedClauseText {
+            actions.append(.scheduleIdleConversion(
+                version: clauseVersion,
+                delayMs: max(300, cfg.idleConversionMilliseconds)
+            ))
+        }
+        return ComposerResult(handled: result.handled, actions: actions)
+    }
+
+    private func handleSmartCharacterCore(_ ch: Character) -> ComposerResult {
+        let cfg = config
+
         // 1. Space
         if ch == " " {
             if rawClause.isEmpty {
                 return ComposerResult(handled: false)
             }
 
-            // Manual Trigger Mode: keep raw text untouched in marked buffer until Option+Space
-            if cfg.triggerMode == .manual {
+            // Manual / punctuationOrPause: keep raw text untouched in marked buffer until conversion happens
+            if cfg.triggerMode.keepsRawWhileTyping {
                 rawClause.append(" ")
                 displayedClause.append(" ")
                 clauseVersion &+= 1
@@ -573,6 +614,49 @@ public final class SmartComposer {
         if Self.commitPunctuation.contains(ch) {
             if rawClause.isEmpty {
                 return ComposerResult(handled: false)
+            }
+
+            // punctuationOrPause: append the punctuation to the marked clause, then convert it like ⌥Space does.
+            // The clause stays marked (not committed) so the user keeps editing. `. ! ?` also end the sentence.
+            if cfg.triggerMode == .punctuationOrPause {
+                rawClause.append(ch)
+                displayedClause.append(ch)
+                clauseVersion &+= 1
+                pendingGeminiChanges = []
+                expandedState = nil
+
+                var actions: [ComposerAction] = [.cancelRefinement]
+                freezeAlreadyConvertedWords()
+                let localRes = runLocalConversionPreservingLocks(raw: rawClause)
+                displayedClause = applyLockedWords(to: localRes.convertedText)
+                convertedWordCount = wordCount(in: rawClause)
+                lastResult = localRes
+                manualConvertedVersion = clauseVersion
+                focusedWordIndex = realAlternatives(in: localRes).last?.wordIndex
+                synthesizedFocusAlternative = nil
+                actions.append(.setMarked(displayedClause))
+
+                if let focused = focusedAlternative,
+                   let candidate = candidatePresentation(for: focused, showsImmediately: true) {
+                    actions.append(candidate)
+                } else {
+                    actions.append(.hideCandidates)
+                }
+
+                if cfg.hasAPIKey && cfg.brainStrategy != .offlineOnly {
+                    actions += scheduleGeminiIfNeeded(
+                        rawSnapshot: rawClause,
+                        localResult: localRes,
+                        versionSnapshot: clauseVersion,
+                        delayMsOverride: 0,
+                        forceRun: true
+                    )
+                }
+
+                if ch == "." || ch == "!" || ch == "?" {
+                    sentenceEnded = true
+                }
+                return ComposerResult(handled: true, actions: actions)
             }
 
             // Manual Trigger Mode:
@@ -681,9 +765,9 @@ public final class SmartComposer {
             return ComposerResult(handled: true, actions: [.cancelRefinement, .hideCandidates, .setMarked(displayedClause)])
         }
 
-        // 5a. Manual mode: quotes, brackets, `/`, `@`… are part of the message the user will convert with ⌥Space;
-        // committing here would hand everything typed so far to the app without diacritics.
-        if cfg.triggerMode == .manual && !rawClause.isEmpty && !ch.isNewline && !ch.isWhitespace {
+        // 5a. Manual / punctuationOrPause: quotes, brackets, `/`, `@`… are part of the message the user will
+        // convert later; committing here would hand everything typed so far to the app without diacritics.
+        if cfg.triggerMode.keepsRawWhileTyping && !rawClause.isEmpty && !ch.isNewline && !ch.isWhitespace {
             rawClause.append(ch)
             displayedClause.append(ch)
             clauseVersion &+= 1
@@ -718,14 +802,23 @@ public final class SmartComposer {
         focusedWordIndex = nil
         synthesizedFocusAlternative = nil
         expandedState = nil
+        sentenceEnded = false
 
         rawClause.removeLast()
         if !displayedClause.isEmpty {
             displayedClause.removeLast()
         }
+        // Backspacing trailing spaces after `. ! ?` keeps the clause in its sentence-ended state.
+        if config.triggerMode == .punctuationOrPause,
+           let last = rawClause.last(where: { $0 != " " }),
+           last == "." || last == "!" || last == "?" {
+            sentenceEnded = true
+        }
 
         // Drop locks beyond the current word count.
         let currentWords = wordCount(in: rawClause)
+        // The word being backspaced into is no longer "already converted": the next conversion may redo it.
+        convertedWordCount = min(convertedWordCount, max(0, currentWords - 1))
         lockedWords = lockedWords.filter { $0.key < currentWords }
         // Backspacing into a word releases its stability, and the words after it are gone anyway.
         let editIndex = max(0, wordCount(in: rawClause) - 1)
@@ -741,7 +834,7 @@ public final class SmartComposer {
 
         // Re-sync displayed clause cleanly if lengths diverged
         if displayedClause.count != rawClause.count {
-            if config.triggerMode == .manual {
+            if config.triggerMode.keepsRawWhileTyping {
                 displayedClause = applyLockedWords(to: rawClause)
             } else {
                 let res = runLocalConversionPreservingLocks(raw: rawClause)
@@ -749,7 +842,14 @@ public final class SmartComposer {
                 lastResult = res
             }
         }
-        return ComposerResult(handled: true, actions: [.cancelRefinement, .hideCandidates, .setMarked(displayedClause)])
+        var actions: [ComposerAction] = [.cancelRefinement, .hideCandidates, .setMarked(displayedClause)]
+        if config.triggerMode == .punctuationOrPause, hasUnconvertedClauseText {
+            actions.append(.scheduleIdleConversion(
+                version: clauseVersion,
+                delayMs: max(300, config.idleConversionMilliseconds)
+            ))
+        }
+        return ComposerResult(handled: true, actions: actions)
     }
 
     private func applyAlternativeCandidate(index: Int) -> [ComposerAction]? {
@@ -885,8 +985,10 @@ public final class SmartComposer {
         expandedState = nil
         let versionSnapshot = clauseVersion
 
+        freezeAlreadyConvertedWords()
         let localRes = runLocalConversionPreservingLocks(raw: rawClause)
-        displayedClause = localRes.convertedText
+        displayedClause = applyLockedWords(to: localRes.convertedText)
+        convertedWordCount = wordCount(in: rawClause)
         lastResult = localRes
         manualConvertedVersion = versionSnapshot
         focusedWordIndex = realAlternatives(in: localRes).last?.wordIndex
@@ -912,6 +1014,24 @@ public final class SmartComposer {
         // Offline conversions are recorded once at commit time (see `commitAll`),
         // so we do not record here to avoid double-counting stats.
         return actions
+    }
+
+    /// `punctuationOrPause`: words converted by an earlier `,` / idle / `⌥Space` keep their current surface.
+    private func freezeAlreadyConvertedWords() {
+        guard config.triggerMode == .punctuationOrPause, convertedWordCount > 0 else { return }
+        let words = TextSegmenter.wordTokens(from: displayedClause)
+        for index in 0..<min(convertedWordCount, words.count) where lockedWords[index] == nil {
+            let surface = words[index]
+            guard surface.contains(where: { $0.isLetter }) else { continue }
+            stableWords[index] = surface
+        }
+    }
+
+    /// `punctuationOrPause` idle timer fired: convert the current clause the same way `⌥Space` would, but only if
+    /// the timer still refers to the live clause version and there is raw text left to convert.
+    public func handleIdle(version: UInt64) -> [ComposerAction] {
+        guard version == clauseVersion, hasUnconvertedClauseText else { return [] }
+        return triggerManualConversion()
     }
 
     private func runLocalConversionPreservingLocks(raw: String) -> ConversionResult {
@@ -1156,6 +1276,28 @@ public final class SmartComposer {
                 return actions
             }
 
+            // punctuationOrPause: convert locally before committing when the current clause is still raw, then
+            // commit the best text available. The `⌥Space`-converted/Gemini-refined text wins when present.
+            if cfg.triggerMode == .punctuationOrPause {
+                let textToCommit: String
+                if wasGeminiRefined && !displayedClause.isEmpty {
+                    textToCommit = displayedClause
+                } else if wasManuallyConverted && !displayedClause.isEmpty {
+                    if let res = lastResult {
+                        coordinator.store.recordConversionEvent(source: res.source)
+                    }
+                    textToCommit = displayedClause
+                } else {
+                    let res = runLocalConversionPreservingLocks(raw: rawSnapshot)
+                    coordinator.store.recordConversionEvent(source: res.source)
+                    textToCommit = res.convertedText
+                }
+                actions.append(.commit(textToCommit))
+                appendToRecentContext(textToCommit)
+                resetBuffers(into: &actions)
+                return actions
+            }
+
             // In Automatic Mode: synchronously convert before commit
             let textToCommit: String
             var localResForDistill: ConversionResult?
@@ -1199,6 +1341,8 @@ public final class SmartComposer {
         clauseVersion &+= 1
         geminiRefinedVersion = 0
         manualConvertedVersion = 0
+        sentenceEnded = false
+        convertedWordCount = 0
         focusedWordIndex = nil
         synthesizedFocusAlternative = nil
         pendingGeminiChanges = []

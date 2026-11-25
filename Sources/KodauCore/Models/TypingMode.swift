@@ -82,6 +82,8 @@ public enum BrainStrategy: String, Codable, CaseIterable, Identifiable, Sendable
 public enum ConversionTriggerMode: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Automatically restores diacritics on Space, punctuation, Return, and short typing pauses.
     case automatic = "automatic"
+    /// Keeps text raw while typing; restores diacritics at clause punctuation, sentence end, and after an idle pause.
+    case punctuationOrPause = "punctuation_pause"
     /// Leaves text untouched while typing; ONLY restores diacritics when user presses the manual trigger hotkey (Option+Space).
     case manual = "manual"
 
@@ -90,6 +92,7 @@ public enum ConversionTriggerMode: String, Codable, CaseIterable, Identifiable, 
     public var displayName: String {
         switch self {
         case .automatic: return "Tự động thêm dấu khi gõ"
+        case .punctuationOrPause: return "Theo dấu câu & khi dừng gõ"
         case .manual: return "Thủ công (Bấm ⌥Space để thêm dấu)"
         }
     }
@@ -97,18 +100,30 @@ public enum ConversionTriggerMode: String, Codable, CaseIterable, Identifiable, 
     public var subtitle: String {
         switch self {
         case .automatic: return "Tự động bỏ dấu ngay khi bấm Space, dấu câu, xuống dòng hoặc tạm dừng. Bấm ⌥Space để ép thêm dấu ngay."
+        case .punctuationOrPause: return "Giữ nguyên chữ không dấu khi gõ; tự thêm dấu khi gặp dấu câu (phẩy, chấm, !, ?, ;, :) hoặc khi bạn dừng gõ một lúc. Bấm ⌥Space để ép thêm dấu ngay."
         case .manual: return "Giữ nguyên chữ không dấu khi gõ; chỉ chuyển có dấu khi bạn bấm phím tắt Option + Space."
         }
     }
 
-    public var toggled: ConversionTriggerMode {
-        self == .automatic ? .manual : .automatic
+    /// Next mode in the ⌃⇧M cycle: Automatic → Theo dấu câu → Manual → Automatic.
+    public var next: ConversionTriggerMode {
+        switch self {
+        case .automatic: return .punctuationOrPause
+        case .punctuationOrPause: return .manual
+        case .manual: return .automatic
+        }
+    }
+
+    /// True for the modes that keep the raw text underlined while typing (conversion happens later).
+    public var keepsRawWhileTyping: Bool {
+        self == .manual || self == .punctuationOrPause
     }
 
     /// Label shown in the floating mode HUD.
     public var hudName: String {
         switch self {
         case .automatic: return "Thêm dấu: Tự động"
+        case .punctuationOrPause: return "Thêm dấu: Theo dấu câu & khi dừng gõ"
         case .manual: return "Thêm dấu: Thủ công (⌥Space)"
         }
     }

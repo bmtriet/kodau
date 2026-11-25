@@ -22,7 +22,9 @@ final class ModeSwitchShortcutTests {
 
     // MARK: - Helpers
 
-    private func makeComposer(_ config: AppConfig = AppConfig(brainStrategy: .offlineOnly)) -> SmartComposer {
+    private func makeComposer(
+        _ config: AppConfig = AppConfig(brainStrategy: .offlineOnly, triggerMode: .automatic)
+    ) -> SmartComposer {
         let coordinator = SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
         return SmartComposer(coordinator: coordinator)
     }
@@ -223,9 +225,30 @@ final class ModeSwitchShortcutTests {
         #expect(decoded.modeSwitchShortcutsEnabled == false)
     }
 
-    @Test("The trigger mode toggles between automatic and manual")
-    func triggerModeToggles() {
-        #expect(ConversionTriggerMode.automatic.toggled == .manual)
-        #expect(ConversionTriggerMode.manual.toggled == .automatic)
+    @Test("Ctrl+Shift+M cycles automatic → punctuationOrPause → manual → automatic")
+    func triggerModeCycles() {
+        #expect(ConversionTriggerMode.automatic.next == .punctuationOrPause)
+        #expect(ConversionTriggerMode.punctuationOrPause.next == .manual)
+        #expect(ConversionTriggerMode.manual.next == .automatic)
+        #expect(ConversionTriggerMode.allCases.count == 3)
+    }
+
+    @Test("The default trigger mode is punctuationOrPause")
+    func defaultTriggerMode() {
+        #expect(AppConfig().triggerMode == .punctuationOrPause)
+        #expect(AppConfig().idleConversionMilliseconds == 1000)
+    }
+
+    @Test("An old config without idleConversionMilliseconds decodes with 1000")
+    func oldConfigIdleDefault() throws {
+        let json = """
+        {
+          "triggerMode": "manual",
+          "brainStrategy": "offline_only"
+        }
+        """
+        let decoded = try JSONDecoder().decode(AppConfig.self, from: Data(json.utf8))
+        #expect(decoded.triggerMode == .manual)
+        #expect(decoded.idleConversionMilliseconds == 1000)
     }
 }

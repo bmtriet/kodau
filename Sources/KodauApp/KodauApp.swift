@@ -192,9 +192,8 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         menu.addItem(triggerHeader)
 
         for triggerMode in ConversionTriggerMode.allCases {
-            let title = triggerMode == .automatic ? "Tự động thêm dấu" : "Thủ công (⌥Space)"
             let item = NSMenuItem(
-                title: title,
+                title: triggerMode.displayName,
                 action: #selector(handleSelectTriggerMode(_:)),
                 keyEquivalent: ""
             )

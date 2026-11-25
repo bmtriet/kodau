@@ -52,6 +52,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var modernTonePlacement: Bool
     /// Controls whether diacritics are added automatically while typing or only manually via shortcut (Option+Space).
     public var triggerMode: ConversionTriggerMode
+    /// `punctuationOrPause` mode: milliseconds of typing pause after which the marked clause is converted.
+    public var idleConversionMilliseconds: Int
     /// USD -> VND exchange rate used to display estimated API costs in VND.
     public var usdToVndRate: Double
     /// Show a confirm toast (bottom-center) when the user goes back and fixes a word Kodau restored, then learn it.
@@ -111,7 +113,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
             "com.apple.keychainaccess"
         ],
         modernTonePlacement: Bool = true,
-        triggerMode: ConversionTriggerMode = .automatic,
+        triggerMode: ConversionTriggerMode = .punctuationOrPause,
+        idleConversionMilliseconds: Int = 1000,
         usdToVndRate: Double = 25_800,
         learnFromEditsEnabled: Bool = true,
         geminiTiming: GeminiTiming = .perSentence,
@@ -140,6 +143,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.excludedBundleIDs = excludedBundleIDs
         self.modernTonePlacement = modernTonePlacement
         self.triggerMode = triggerMode
+        self.idleConversionMilliseconds = idleConversionMilliseconds
         self.usdToVndRate = usdToVndRate
         self.learnFromEditsEnabled = learnFromEditsEnabled
         self.geminiTiming = geminiTiming
@@ -182,6 +186,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.excludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .excludedBundleIDs) ?? defaults.excludedBundleIDs
         self.modernTonePlacement = try c.decodeIfPresent(Bool.self, forKey: .modernTonePlacement) ?? defaults.modernTonePlacement
         self.triggerMode = try c.decodeIfPresent(ConversionTriggerMode.self, forKey: .triggerMode) ?? defaults.triggerMode
+        self.idleConversionMilliseconds = try c.decodeIfPresent(Int.self, forKey: .idleConversionMilliseconds)
+            ?? defaults.idleConversionMilliseconds
         self.usdToVndRate = try c.decodeIfPresent(Double.self, forKey: .usdToVndRate) ?? defaults.usdToVndRate
         self.learnFromEditsEnabled = try c.decodeIfPresent(Bool.self, forKey: .learnFromEditsEnabled) ?? defaults.learnFromEditsEnabled
         self.geminiTiming = try c.decodeIfPresent(GeminiTiming.self, forKey: .geminiTiming) ?? defaults.geminiTiming
