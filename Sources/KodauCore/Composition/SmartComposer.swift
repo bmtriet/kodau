@@ -207,6 +207,15 @@ public final class SmartComposer {
     /// over the longer clause never reverts a word the user already saw fixed.
     private var convertedWordCount = 0
 
+    /// Inline VNI digits rewrite the word still being typed (`so6` → `sơ`, then `sơm1` → `sớm`). The correction is
+    /// logged and taught once, when the word is finished, so intermediate states never pollute the brain or the log.
+    private struct PendingInlineVNI {
+        let wordIndex: Int
+        let firstWrongSurface: String
+        let localBefore: String
+    }
+    private var pendingInlineVNI: PendingInlineVNI?
+
     /// True when the marked clause contains raw text this version has not converted yet.
     private var hasUnconvertedClauseText: Bool {
         !rawClause.isEmpty
@@ -507,6 +516,10 @@ public final class SmartComposer {
         // `punctuationOrPause`: the sentence ended at `. ! ?`; the next non-space character starts a new clause.
         // Commit the whole displayed clause (including trailing spaces) first, then handle this character fresh.
         var prefix: [ComposerAction] = []
+        // A word-ending character finishes the word an inline VNI digit rewrote.
+        if pendingInlineVNI != nil, !(ch.isLetter || ch.isNumber || ch == "'" || ch == "-" || ch == "_") {
+            prefix += flushPendingInlineVNI()
+        }
         if cfg.typingMode == .smart, cfg.triggerMode == .punctuationOrPause, sentenceEnded, ch != " " {
             prefix = commitAllActions()
             sentenceEnded = false
@@ -729,24 +742,17 @@ public final class SmartComposer {
                     lockedWords[wordIdx] = vniRes.newWord
                     stableWords[wordIdx] = nil
 
-                    var logged = correctionActions(
-                        action: .inlineVNI,
-                        rawClause: rawPrefix + baseAscii,
-                        localOutput: localBefore,
-                        finalOutput: displayedClause,
-                        wordIndex: wordIdx,
-                        wrongSurface: wrongSurface,
-                        rightSurface: vniRes.newWord
-                    )
-
-                    // Immediately teach LearningStore with userVerified = true!
-                    let prevWords = dispPrefix.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-                    coordinator.store.recordUserCorrection(
-                        baseWord: baseAscii,
-                        chosenSurface: vniRes.newWord,
-                        prev1: prevWords.last?.lowercased(),
-                        prev2: prevWords.count >= 2 ? prevWords[prevWords.count - 2].lowercased() : nil
-                    )
+                    // Log + teach (user-verified) once the word is finished; a later digit on the same word only
+                    // updates the final surface.
+                    var logged: [ComposerAction] = []
+                    if pendingInlineVNI?.wordIndex != wordIdx {
+                        logged += flushPendingInlineVNI()
+                        pendingInlineVNI = PendingInlineVNI(
+                            wordIndex: wordIdx,
+                            firstWrongSurface: wrongSurface,
+                            localBefore: localBefore
+                        )
+                    }
                     logged += [.cancelRefinement, .hideCandidates, .setMarked(displayedClause)]
                     return ComposerResult(handled: true, actions: logged)
                 }
@@ -1195,6 +1201,36 @@ public final class SmartComposer {
     /// Builds the local `correction_events` entry for a correction that just happened, or nothing when the
     /// log is disabled or the clause is empty. Callers pass snapshots taken *before* they mutate the clause,
     /// so the event still describes what Kodau showed and what the user typed.
+    /// Logs and teaches the finished inline-VNI word (see `PendingInlineVNI`). Safe to call repeatedly.
+    private func flushPendingInlineVNI() -> [ComposerAction] {
+        guard let pending = pendingInlineVNI else { return [] }
+        pendingInlineVNI = nil
+        let words = TextSegmenter.wordTokens(from: displayedClause)
+        guard pending.wordIndex < words.count else { return [] }
+        let finalWord = words[pending.wordIndex]
+        let base = VNIEngine.stripDiacritics(finalWord).lowercased()
+        guard !base.isEmpty, finalWord != pending.firstWrongSurface else { return [] }
+
+        let prevWords = Array(words.prefix(pending.wordIndex))
+        let next = pending.wordIndex + 1 < words.count ? words[pending.wordIndex + 1] : nil
+        coordinator.store.recordUserCorrection(
+            baseWord: base,
+            chosenSurface: finalWord,
+            prev1: prevWords.last?.lowercased(),
+            prev2: prevWords.count >= 2 ? prevWords[prevWords.count - 2].lowercased() : nil,
+            next1: next?.lowercased()
+        )
+        return correctionActions(
+            action: .inlineVNI,
+            rawClause: rawClause,
+            localOutput: pending.localBefore,
+            finalOutput: displayedClause,
+            wordIndex: pending.wordIndex,
+            wrongSurface: pending.firstWrongSurface,
+            rightSurface: finalWord
+        )
+    }
+
     private func correctionActions(
         action: CorrectionAction,
         rawClause: String,
@@ -1246,7 +1282,7 @@ public final class SmartComposer {
     }
 
     private func commitAllActions() -> [ComposerAction] {
-        var actions: [ComposerAction] = [.cancelRefinement]
+        var actions: [ComposerAction] = flushPendingInlineVNI() + [.cancelRefinement]
 
         if !vniWordBuffer.isEmpty {
             let word = vniWordBuffer
@@ -1330,6 +1366,7 @@ public final class SmartComposer {
     }
 
     private func resetBuffers(into actions: inout [ComposerAction]) {
+        pendingInlineVNI = nil
         rawClause = ""
         displayedClause = ""
         lastGeminiOutput = nil

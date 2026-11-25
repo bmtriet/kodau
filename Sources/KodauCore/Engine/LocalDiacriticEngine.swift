@@ -182,7 +182,7 @@ public final class LocalDiacriticEngine: Sendable {
         }
 
         // 1. Exact phrase memory recall (preserving leading/trailing whitespace & user casing)
-        if let exactMatch = attemptPhraseRecall(input: input, segments: segments, wordSegments: wordSegments, elapsedMs: elapsedMs) {
+        if let exactMatch = attemptPhraseRecall(input: input, segments: segments, wordSegments: wordSegments, precedingContextForRecall: precedingContext, elapsedMs: elapsedMs) {
             return exactMatch
         }
 
@@ -272,6 +272,7 @@ public final class LocalDiacriticEngine: Sendable {
         input: String,
         segments: [TextSegment],
         wordSegments: [TextSegment],
+        precedingContextForRecall: String,
         elapsedMs: () -> Double
     ) -> ConversionResult? {
         // Extract leading/trailing whitespace so phrase lookup works even with trailing space
@@ -315,6 +316,14 @@ public final class LocalDiacriticEngine: Sendable {
         }
 
         let casedRestored = applyPhraseCasing(fromOriginal: matchCore, toRestored: match.restored)
+
+        // A remembered phrase that only came from a model answer must not override what the user explicitly
+        // taught for one of its words in this context (e.g. Gemini stored `đang bài thôi`, the user then picked
+        // `đăng`): fall through to context decoding, which honors the user-verified n-grams.
+        if !match.userCorrected {
+            let enforced = store.enforceUserVerifiedChoices(in: casedRestored, precedingContext: precedingContextForRecall)
+            if !enforced.changed.isEmpty { return nil }
+        }
         let finalOutput = leadingWS + casedRestored + trailingPunct + trailingWS
 
         // Compute vietnamese ratio and lightweight alternatives for the recalled words

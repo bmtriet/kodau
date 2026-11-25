@@ -998,7 +998,8 @@ final class SmartComposerTests {
     @Test("Inline VNI logs the base word that was typed and the surface it became")
     func inlineVNIIsLogged() {
         let composer = makeComposer()
-        let typed = type("ban5", into: composer)
+        // Logged once the word is finished (Space), not on every intermediate VNI digit.
+        let typed = type("ban5 ", into: composer)
         let events = correctionEvents(in: typed)
 
         #expect(events.count == 1)

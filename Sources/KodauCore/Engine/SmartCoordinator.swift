@@ -432,10 +432,17 @@ public final class SmartCoordinator: @unchecked Sendable {
                 in: geminiResult.convertedText,
                 overrides: inlineVNIConversions
             )
-            let finalText = VNIEngine.normalizeOaOeUyToneStyle(
+            let normalizedGeminiText = VNIEngine.normalizeOaOeUyToneStyle(
                 enforcedText,
                 preferFirstVowel: cfg.modernTonePlacement
             )
+            // What the user explicitly taught in context beats the model: a word the user picked/fixed here is
+            // put back before the answer is shown, cached, or learned (so a wrong model answer is never re-taught).
+            let userEnforced = store.enforceUserVerifiedChoices(in: normalizedGeminiText, precedingContext: precedingContext)
+            let finalText = userEnforced.text
+            if !userEnforced.changed.isEmpty {
+                KodauLog.geminiEvent("kept \(userEnforced.changed.count) user-taught word(s) over the Gemini answer")
+            }
             let normalizedGeminiAlternatives = normalizeAlternatives(
                 geminiResult.alternatives,
                 preferFirstVowel: cfg.modernTonePlacement

@@ -201,6 +201,61 @@ public final class LearningStore: @unchecked Sendable {
             try execLocked("CREATE INDEX IF NOT EXISTS idx_api_usage_timestamp ON api_usage(timestamp);")
             try execLocked("CREATE INDEX IF NOT EXISTS idx_correction_events_created ON correction_events(created_at);")
             try execLocked("CREATE INDEX IF NOT EXISTS idx_correction_events_word ON correction_events(base_word, wrong_surface, right_surface);")
+            renormalizePhraseKeysLocked()
+        }
+    }
+
+    /// One-time migration: phrase keys used to keep punctuation (`dang bai thoi .`), so a correction saved with a
+    /// trailing `.` never matched the same clause looked up without it, and an older model answer stored under the
+    /// bare key kept winning. Re-key every phrase with `normalizePhraseKey`; on a collision a user correction wins,
+    /// then the most recent row.
+    private func renormalizePhraseKeysLocked() {
+        let marker = "phrase_keys_v2"
+        var check: OpaquePointer?
+        if sqlite3_prepare_v2(db, "SELECT value FROM stats WHERE key = ?;", -1, &check, nil) == SQLITE_OK {
+            bindText(check, index: 1, value: marker)
+            let done = sqlite3_step(check) == SQLITE_ROW && sqlite3_column_int(check, 0) != 0
+            sqlite3_finalize(check)
+            if done { return }
+        }
+
+        var rows: [(id: Int64, key: String, restored: String, source: String, userCorrected: Bool, updatedAt: Double)] = []
+        var stmt: OpaquePointer?
+        let sql = "SELECT id, raw_norm, restored, source, user_corrected, updated_at FROM phrases ORDER BY user_corrected ASC, updated_at ASC;"
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                rows.append((
+                    id: sqlite3_column_int64(stmt, 0),
+                    key: columnText(stmt, index: 1),
+                    restored: columnText(stmt, index: 2),
+                    source: columnText(stmt, index: 3),
+                    userCorrected: sqlite3_column_int(stmt, 4) != 0,
+                    updatedAt: sqlite3_column_double(stmt, 5)
+                ))
+            }
+            sqlite3_finalize(stmt)
+        }
+
+        inTransactionLocked {
+            for row in rows {
+                let newKey = Self.normalizePhraseKey(row.key)
+                guard newKey != row.key else { continue }
+                var del: OpaquePointer?
+                if sqlite3_prepare_v2(db, "DELETE FROM phrases WHERE id = ?;", -1, &del, nil) == SQLITE_OK {
+                    sqlite3_bind_int64(del, 1, row.id)
+                    sqlite3_step(del)
+                    sqlite3_finalize(del)
+                }
+                guard !newKey.isEmpty else { continue }
+                upsertPhraseLocked(
+                    rawNorm: newKey,
+                    restored: row.restored,
+                    source: row.source,
+                    userCorrected: row.userCorrected,
+                    timestamp: row.updatedAt
+                )
+            }
+            incrementStatLocked(key: marker, delta: 1)
         }
     }
 
@@ -1699,10 +1754,91 @@ public final class LearningStore: @unchecked Sendable {
 
     // MARK: - Text Normalization Helpers
 
+    /// Phrase-memory key: no diacritics, lowercased, clause punctuation dropped, single spaces. `dang bai thoi`,
+    /// `dang bai thoi.` and `Dang bai thoi .` are the same clause (recall re-applies the typed punctuation).
     internal static func normalizePhraseKey(_ text: String) -> String {
         let stripped = VNIEngine.stripDiacritics(text).lowercased()
-        let parts = stripped.split(whereSeparator: { $0.isWhitespace })
+        let noPunct = String(stripped.map { phraseKeyPunctuation.contains($0) ? " " : $0 })
+        let parts = noPunct.split(whereSeparator: { $0.isWhitespace })
         return parts.joined(separator: " ")
+    }
+
+    private static let phraseKeyPunctuation: Set<Character> = [".", ",", "!", "?", ";", ":", "…", "\"", "“", "”", "(", ")"]
+
+    // MARK: - User-Verified Context Decisions
+
+    /// The surface the user explicitly taught for `baseWord` in this exact context, or `nil` when untaught or
+    /// ambiguous. Only specific evidence counts: a verified trigram, a verified right-context (`next_bigrams`), or
+    /// a verified left bigram after a real word (a bare sentence-start `<s>` bigram alone is too broad). When the
+    /// sources disagree, the higher verified count wins.
+    public func userVerifiedSurface(prev2: String?, prev1: String?, baseWord: String, nextBase: String?) -> String? {
+        let base = VNIEngine.stripDiacritics(baseWord).lowercased()
+        guard !base.isEmpty else { return nil }
+        var scores: [String: Int] = [:]
+        func add(_ cands: [(surface: String, count: Int, userVerified: Bool)], weight: Int) {
+            for cand in cands where cand.userVerified {
+                scores[cand.surface.lowercased(), default: 0] += max(1, cand.count) * weight
+            }
+        }
+        let p1 = prev1?.lowercased() ?? Self.sentenceStartToken
+        if let p2 = prev2?.lowercased(), !p2.isEmpty {
+            add(trigramCandidates(prev2: p2, prev1: p1, baseWord: base), weight: 3)
+        }
+        if p1 != Self.sentenceStartToken {
+            add(bigramCandidates(prevSurface: p1, baseWord: base), weight: 2)
+        }
+        if let next = nextBase, !next.isEmpty {
+            add(nextBigramCandidates(baseWord: base, nextBase: next), weight: 2)
+            // The sentence-start bigram only counts when the right context agrees with it.
+            if p1 == Self.sentenceStartToken, !scores.isEmpty {
+                let startVerified = bigramCandidates(prevSurface: p1, baseWord: base).filter(\.userVerified)
+                for cand in startVerified where scores[cand.surface.lowercased()] != nil {
+                    scores[cand.surface.lowercased(), default: 0] += max(1, cand.count)
+                }
+            }
+        }
+        let ranked = scores.sorted { $0.value > $1.value }
+        guard let best = ranked.first else { return nil }
+        if ranked.count > 1, ranked[1].value == best.value { return nil }
+        return best.key
+    }
+
+    /// Rewrites every word of `text` whose surface contradicts a decision the user explicitly taught in that
+    /// context (see `userVerifiedSurface`). Punctuation, spacing and casing are preserved. Returns the new text and
+    /// the indexes of the words it changed.
+    public func enforceUserVerifiedChoices(in text: String, precedingContext: String) -> (text: String, changed: [Int]) {
+        let segments = TextSegmenter.segment(text)
+        let words = segments.filter(\.isWord).map(\.raw)
+        guard !words.isEmpty else { return (text, []) }
+        let context = TextSegmenter.wordTokens(from: precedingContext).map { $0.lowercased() }
+
+        var replacements: [Int: String] = [:]
+        for idx in words.indices {
+            let word = words[idx]
+            let base = VNIEngine.stripDiacritics(word).lowercased()
+            guard Self.isLearnableWord(base) else { continue }
+            let prev1: String? = idx >= 1 ? words[idx - 1].lowercased() : context.last
+            let prev2: String? = idx >= 2
+                ? words[idx - 2].lowercased()
+                : (idx == 1 ? context.last : (context.count >= 2 ? context[context.count - 2] : nil))
+            let nextBase = idx + 1 < words.count ? VNIEngine.stripDiacritics(words[idx + 1]).lowercased() : nil
+            guard let taught = userVerifiedSurface(prev2: prev2, prev1: prev1, baseWord: base, nextBase: nextBase),
+                  taught != word.lowercased(),
+                  Self.surface(taught, matchesBase: base) else { continue }
+            replacements[idx] = VietnamesePhonology.preserveCasing(from: word, to: taught)
+        }
+        guard !replacements.isEmpty else { return (text, []) }
+
+        var output = ""
+        output.reserveCapacity(text.count)
+        for seg in segments {
+            if seg.isWord, let replacement = replacements[seg.wordIndex] {
+                output.append(replacement)
+            } else {
+                output.append(seg.raw)
+            }
+        }
+        return (output, replacements.keys.sorted())
     }
 
     private static let socialNoiseLines: Set<String> = [
