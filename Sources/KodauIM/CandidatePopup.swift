@@ -302,7 +302,7 @@ private struct CandidateHUDView: View {
                 Text("⌥E")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.tertiary)
-                Text("Gõ từ khác")
+                Text("Gõ đè để sửa")
                     .font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(.secondary)

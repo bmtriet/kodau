@@ -249,6 +249,9 @@ public final class SmartComposer {
     private var editBuffer: String = ""
     /// Displayed clause snapshot taken when the edit started, restored verbatim on cancel.
     private var editOriginDisplayed: String = ""
+    /// Set right after `⌥←/⌥→` highlighted a word: the next plain letter overwrites that word (same as `⌥E` then
+    /// typing). Any other key disarms it.
+    private var overwriteArmed = false
 
     private let maxMarkedWords = 12
     /// Manual mode keeps the whole message marked until ⌥Space, so this is only a safety valve for huge pastes.
@@ -298,6 +301,17 @@ public final class SmartComposer {
         let keyCode = key.keyCode
         var pending: [ComposerAction] = []
 
+        // Typing over the word `⌥←/⌥→` just highlighted replaces it: start the inline retype with this letter.
+        let overwrite = overwriteArmed
+        overwriteArmed = false
+        if overwrite, flags.isDisjoint(with: [.command, .control, .option]),
+           let chars = key.characters, chars.count == 1, let ch = chars.first, ch.isLetter,
+           focusedWordIndex != nil, navigationVersion == clauseVersion,
+           let started = beginEditingFocusedWord() {
+            let typed = handleEditKey(key)
+            return ComposerResult(handled: true, actions: started + typed.actions)
+        }
+
         // Global mode cycle shortcut: Ctrl + Shift + Space
         if keyCode == 49 && flags.contains(.control) && flags.contains(.shift) && !flags.contains(.command) {
             var actions = commitAllActions()
@@ -343,6 +357,7 @@ public final class SmartComposer {
             // Option + Left/Right: move the popup focus between ambiguous words. Only consumed while a Smart
             // clause with real alternatives is composing; otherwise the arrow keeps its normal cursor meaning.
             if keyCode == 123 || keyCode == 124, let actions = cycleCandidateFocus(forward: keyCode == 124) {
+                overwriteArmed = !actions.isEmpty
                 return ComposerResult(handled: true, actions: pending + actions)
             }
 
@@ -928,7 +943,13 @@ public final class SmartComposer {
 
     /// Applies a candidate clicked in the floating quick-fix popup. Same effect as `⌥1..5` for the focused
     /// word, including teaching the LearningStore, and hides the popup.
+    /// The popup (and its word highlight) went away: typing no longer overwrites the word.
+    public func candidatePopupDidHide() {
+        overwriteArmed = false
+    }
+
     public func selectCandidate(_ surface: String) -> [ComposerAction] {
+        overwriteArmed = false
         guard let alt = focusedAlternative ?? realAlternatives(in: lastResult).last else { return [] }
 
         // The expanded list may contain surfaces the quick list does not; resolve the index from whichever
@@ -1429,6 +1450,7 @@ public final class SmartComposer {
     }
 
     private func resetBuffers(into actions: inout [ComposerAction]) {
+        overwriteArmed = false
         pendingInlineVNI = nil
         rawClause = ""
         displayedClause = ""

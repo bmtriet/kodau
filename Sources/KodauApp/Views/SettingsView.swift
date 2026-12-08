@@ -132,6 +132,7 @@ public struct SettingsView: View {
         ShortcutRow(keys: "⌥1…5", action: "Chọn từ gợi ý trong popup"),
         ShortcutRow(keys: "⌥← / ⌥→", action: "Chuyển từ đang chọn trong câu"),
         ShortcutRow(keys: "⌥6", action: "Xem thêm dấu của từ đang chọn"),
+        ShortcutRow(keys: "⌥← / ⌥→ rồi gõ", action: "Gõ đè lên từ đang chọn (Space/↩ xác nhận, Esc huỷ)"),
         ShortcutRow(keys: "⌥E", action: "Gõ lại riêng từ đang chọn"),
         ShortcutRow(keys: "⌥Esc", action: "Hoàn tác dấu / giữ nguyên chữ gốc")
     ]

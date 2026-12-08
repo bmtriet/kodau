@@ -1088,6 +1088,39 @@ final class SmartComposerTests {
     }
 
 
+    @Test("Typing after Option+Left overwrites the highlighted word; Space confirms and Kodau learns it")
+    func typingOverwritesHighlightedWord() {
+        let composer = makeComposer()
+        type("toi di hoc ", into: composer)
+        // Walk left until `di` (index 1) is highlighted.
+        var focused: Int?
+        while focused != 1 {
+            let r = composer.handleKey(ComposerKey(keyCode: 123, characters: nil, modifiers: [.option]))
+            for case .showCandidates(let p) in r.actions { focused = p.alternative.wordIndex }
+        }
+        // VNI keystrokes over the highlighted word: `d9i` -> `đi` stays, `ve62` -> `về`.
+        type("ve62", into: composer)
+        #expect(composer.markedText.hasPrefix("tôi về học"))
+        _ = composer.handleKey(key(" "))
+        #expect(composer.markedText.hasPrefix("tôi về học"))
+        #expect(store.bigramCandidates(prevSurface: "tôi", baseWord: "ve").contains { $0.userVerified && $0.surface == "về" })
+    }
+
+    @Test("Without Option+arrow first, letters keep appending; after the popup hides they append again")
+    func overwriteNeedsAFreshHighlight() {
+        let composer = makeComposer()
+        type("toi di", into: composer)
+        type("a", into: composer)
+        #expect(composer.markedText.hasSuffix("dia"))
+
+        let composer2 = makeComposer()
+        type("toi di hoc ", into: composer2)
+        _ = composer2.handleKey(ComposerKey(keyCode: 123, characters: nil, modifiers: [.option]))
+        composer2.candidatePopupDidHide()
+        type("x", into: composer2)
+        #expect(composer2.markedText.hasSuffix("x"))
+    }
+
     @Test("Option+Left visits every word of the clause, including words the engine is sure about")
     func optionLeftVisitsEveryWord() {
         let composer = makeComposer()

@@ -407,6 +407,7 @@ final class KodauIMController: IMKInputController {
                     guard let self else { return }
                     let hadHighlight = self.popupHighlightRange != nil
                     self.popupHighlightRange = nil
+                    self.composer.candidatePopupDidHide()
                     self.visiblePresentation = nil
                     guard hadHighlight, let client = self.activeClientObject else { return }
                     self.refreshMarkedOutsideKeyEvent(client: client)
