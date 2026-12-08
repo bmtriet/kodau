@@ -36,6 +36,9 @@ public struct BenchmarkLineResult: Equatable, Sendable {
     public let context: String
     /// Per word: true when the expected and produced words match exactly (case-sensitive).
     public let wordMatches: [Bool]
+    public let typoCount: Int
+    public let fixedTypos: Int
+    public let falseCorrections: Int
 
     public var wordCount: Int { wordMatches.count }
     public var correctWordCount: Int { wordMatches.filter { $0 }.count }
@@ -68,6 +71,10 @@ public struct BenchmarkFileReport: Equatable, Sendable {
     public let totalWords: Int
     public let correctSentences: Int
     public let results: [BenchmarkLineResult]
+
+    public var typoCount: Int { results.reduce(0) { $0 + $1.typoCount } }
+    public var fixedTypos: Int { results.reduce(0) { $0 + $1.fixedTypos } }
+    public var falseCorrections: Int { results.reduce(0) { $0 + $1.falseCorrections } }
 
     public var wordAccuracy: Double {
         totalWords > 0 ? Double(correctWords) / Double(totalWords) : 0
@@ -119,11 +126,12 @@ public struct BenchmarkBaseline: Codable, Equatable, Sendable {
     }
 
     public init(report: BenchmarkReport) {
+        let baselineReport = BenchmarkReport(files: report.files.filter { $0.name != "typos.jsonl" })
         self.init(
-            wordAccuracy: report.wordAccuracy,
-            sentenceAccuracy: report.sentenceAccuracy,
-            totalWords: report.totalWords,
-            lineCount: report.lineCount
+            wordAccuracy: baselineReport.wordAccuracy,
+            sentenceAccuracy: baselineReport.sentenceAccuracy,
+            totalWords: baselineReport.totalWords,
+            lineCount: baselineReport.lineCount
         )
     }
 }
@@ -185,7 +193,8 @@ public enum DiacriticBenchmark {
                 config: AppConfig(brainStrategy: .offlineOnly),
                 geminiClient: GeminiClient()
             )
-            let converted = coordinator.convertSync(line.raw, precedingContext: line.context).convertedText
+            let conversion = coordinator.convertSync(line.raw, precedingContext: line.context)
+            let converted = conversion.convertedText
 
             let expectedWords = TextSegmenter.wordTokens(from: line.expected)
             let gotWords = TextSegmenter.wordTokens(from: converted)
@@ -194,13 +203,27 @@ public enum DiacriticBenchmark {
                 return gotWords[position] == expectedWords[position]
             }
 
+            let rawWords = TextSegmenter.wordTokens(from: line.raw)
+            let typoIndices = Set(zip(rawWords, expectedWords).enumerated().compactMap { index, words in
+                TypoCorrector.base(words.0) != TypoCorrector.base(words.1) ? index : nil
+            })
+            let fixedTypos = conversion.typoFixes.filter {
+                typoIndices.contains($0.wordIndex) && matches.indices.contains($0.wordIndex) && matches[$0.wordIndex]
+            }.count
+            let falseCorrections = conversion.typoFixes.filter {
+                expectedWords.indices.contains($0.wordIndex) && !typoIndices.contains($0.wordIndex)
+            }.count
+
             results.append(BenchmarkLineResult(
                 lineNumber: index + 1,
                 raw: line.raw,
                 expected: line.expected,
                 got: converted,
                 context: line.context,
-                wordMatches: matches
+                wordMatches: matches,
+                typoCount: typoIndices.count,
+                fixedTypos: fixedTypos,
+                falseCorrections: falseCorrections
             ))
         }
 

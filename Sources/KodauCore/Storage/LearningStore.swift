@@ -87,6 +87,14 @@ public final class LearningStore: @unchecked Sendable {
             try execLocked("PRAGMA journal_mode=WAL;")
             try execLocked("PRAGMA synchronous=NORMAL;")
             try execLocked("PRAGMA busy_timeout=3000;")
+            try execLocked("""
+                CREATE TABLE IF NOT EXISTS typo_choices (
+                    typed TEXT NOT NULL,
+                    corrected TEXT NOT NULL,
+                    accepted INTEGER NOT NULL,
+                    PRIMARY KEY(typed, corrected)
+                );
+                """)
 
             try execLocked("""
                 CREATE TABLE IF NOT EXISTS unigrams (
@@ -720,6 +728,38 @@ public final class LearningStore: @unchecked Sendable {
     }
 
     /// Lookup learned unigram candidates for `baseWord` (lowercased ASCII).
+    public func recordTypoChoice(typed: String, corrected: String, accepted: Bool) {
+        queue.sync {
+            let sql = """
+                INSERT INTO typo_choices VALUES (?, ?, ?)
+                ON CONFLICT(typed, corrected) DO UPDATE SET accepted = excluded.accepted
+                WHERE typo_choices.accepted != 0;
+                """
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, index: 1, value: typed.lowercased())
+            bindText(stmt, index: 2, value: VNIEngine.stripDiacritics(corrected).lowercased())
+            sqlite3_bind_int(stmt, 3, accepted ? 1 : 0)
+            if sqlite3_step(stmt) == SQLITE_DONE { bumpCorrectionGeneration() }
+        }
+    }
+
+    func typoChoices(for typed: String) -> [String: Bool] {
+        queue.sync {
+            let sql = "SELECT corrected, accepted FROM typo_choices WHERE typed = ?;"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [:] }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, index: 1, value: typed.lowercased())
+            var choices: [String: Bool] = [:]
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                choices[columnText(stmt, index: 0)] = sqlite3_column_int(stmt, 1) != 0
+            }
+            return choices
+        }
+    }
+
     public func unigramCandidates(for baseWord: String) -> [(surface: String, count: Int, userVerified: Bool, isEnglish: Bool)] {
         let key = VNIEngine.stripDiacritics(baseWord).lowercased()
         guard !key.isEmpty else { return [] }
@@ -1160,6 +1200,7 @@ public final class LearningStore: @unchecked Sendable {
     public func resetAllData() {
         queue.sync {
             inTransactionLocked {
+                _ = try? execLocked("DELETE FROM typo_choices;")
                 _ = try? execLocked("DELETE FROM unigrams;")
                 _ = try? execLocked("DELETE FROM bigrams;")
                 _ = try? execLocked("DELETE FROM trigrams;")

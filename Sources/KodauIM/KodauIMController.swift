@@ -44,6 +44,7 @@ final class KodauIMController: IMKInputController {
     /// Set when an async update (Gemini result, popup click/timer) changed the composer while the client cannot
     /// take marked-text updates outside a key event; the next keystroke re-renders first.
     private var needsMarkedRefresh = false
+    private var deferredTypoFlash: [NSRange] = []
     /// Bundle ids already classified as Chromium/Electron (true) or native (false).
     private static var asyncUnsafeCache: [String: Bool] = [:]
 
@@ -151,7 +152,12 @@ final class KodauIMController: IMKInputController {
         if needsMarkedRefresh {
             needsMarkedRefresh = false
             let marked = composer.markedText
-            if !marked.isEmpty { setMarked(marked, client: sender) }
+            if !marked.isEmpty {
+                setMarked(marked, client: sender)
+                let typoRanges = composer.markedTypoRanges
+                flash(deferredTypoFlash.filter(typoRanges.contains), client: sender)
+            }
+            deferredTypoFlash = []
         }
 
         beginEditTracking(event: event, client: sender)
@@ -488,8 +494,12 @@ final class KodauIMController: IMKInputController {
         var deferred: [ComposerAction] = []
         for action in actions {
             switch action {
-            case .setMarked, .flashChangedRanges:
+            case .setMarked:
                 needsMarkedRefresh = true
+            case .flashChangedRanges(let ranges):
+                needsMarkedRefresh = true
+                let typoRanges = composer.markedTypoRanges
+                deferredTypoFlash = Array(Set(deferredTypoFlash + ranges.filter(typoRanges.contains)))
             case .showCandidates(let presentation):
                 presentCandidatePopup(presentation, client: sender, inKeyEvent: false)
             default:
@@ -549,6 +559,9 @@ final class KodauIMController: IMKInputController {
                 range: highlight
             )
         }
+        for range in composer.markedTypoRanges where NSMaxRange(range) <= attributed.length {
+            attributed.addAttribute(.underlineColor, value: NSColor.systemRed, range: range)
+        }
         let valid = flashRanges.filter { $0.location != NSNotFound && $0.length > 0 && NSMaxRange($0) <= length }
         for range in valid {
             attributed.addAttribute(
@@ -593,6 +606,9 @@ final class KodauIMController: IMKInputController {
                 .underlineColor: NSColor.controlAccentColor.withAlphaComponent(0.75)
             ]
         )
+        for range in composer.markedTypoRanges where NSMaxRange(range) <= attributed.length {
+            attributed.addAttribute(.underlineColor, value: NSColor.systemRed, range: range)
+        }
         for range in valid {
             attributed.addAttribute(
                 .backgroundColor,
@@ -729,7 +745,7 @@ final class KodauIMController: IMKInputController {
 
         // Opt-in typo fixing (Gemini may fix clear misspellings, word-for-word)
         let typoItem = NSMenuItem(
-            title: "Sửa lỗi chính tả (Gemini)",
+            title: "Sửa mạnh tay (có thể dùng Gemini)",
             action: #selector(toggleFixTypos(_:)),
             keyEquivalent: ""
         )

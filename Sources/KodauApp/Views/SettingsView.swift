@@ -6,6 +6,7 @@ import KodauCore
 public struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
 
+    @State private var protectedWordsInput = ""
     @State private var newBundleID: String = ""
     @State private var showResetConfirm: Bool = false
     @State private var customGeminiModelInput: String = ""
@@ -267,14 +268,27 @@ public struct SettingsView: View {
             }
             .help("Đặt 0 để không giới hạn. Chạm hạn mức, Kodau tự chạy offline đến hết ngày.")
 
-            Toggle("Sửa lỗi chính tả rõ ràng bằng Gemini", isOn: Binding(
-                get: { appState.config.fixTyposEnabled },
+            Picker("Kodau được sửa tới đâu", selection: Binding(
+                get: { appState.config.correctionLevel },
                 set: {
-                    appState.config.fixTyposEnabled = $0
+                    appState.config.correctionLevel = $0
                     appState.saveConfig()
                 }
-            ))
-            .help("Chỉ sửa từ gõ sai 1–2 ký tự (dnag → đang). Không viết tắt, không viết lại câu.")
+            )) {
+                ForEach(CorrectionLevel.allCases) { level in
+                    Text(level.displayName).tag(level)
+                }
+            }
+
+            TextField("Từ riêng (không bao giờ sửa)", text: $protectedWordsInput,
+                      prompt: Text("Cách nhau bằng dấu cách"))
+                .onAppear { protectedWordsInput = appState.config.protectedWords.joined(separator: " ") }
+                .onChange(of: protectedWordsInput) { _, value in
+                    let words = value.split(whereSeparator: \.isWhitespace).map(String.init)
+                    guard words != appState.config.protectedWords else { return }
+                    appState.config.protectedWords = words
+                    appState.saveConfig()
+                }
 
             Picker("Thời điểm gọi Gemini", selection: Binding(
                 get: { appState.config.geminiTiming },

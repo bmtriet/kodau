@@ -79,6 +79,33 @@ final class GeminiCallPolicyTests {
         SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
     }
 
+    @Test func geminiCannotUndoOfflineTypoFix() async {
+        let coordinator = makeCoordinator(cloudConfig())
+        coordinator.geminiRestoreOverride = { text, _, _, _ in
+            #expect(text == "toi dang")
+            return ConversionResult(originalText: text, convertedText: "tôi dnag",
+                                    confidence: 1, source: .geminiAPI)
+        }
+
+        let result = await coordinator.convertSmart("toi dnag")
+        #expect(result.source == .geminiAPI)
+        #expect(result.convertedText == "tôi đang")
+        #expect(result.typoFixes.map(\.corrected) == ["đang"])
+        #expect(result.alternatives.first { $0.wordIndex == 1 }?.originalTyped == "dnag")
+    }
+
+    @Test func geminiCannotChangeWordCountAfterOfflineFix() async {
+        let coordinator = makeCoordinator(cloudConfig())
+        coordinator.geminiRestoreOverride = { text, _, _, _ in
+            ConversionResult(originalText: text, convertedText: "tôi đang làm",
+                             confidence: 1, source: .geminiAPI)
+        }
+
+        let result = await coordinator.convertSmart("toi dnag")
+        #expect(result.convertedText == "tôi đang")
+        #expect(result.typoFixes.count == 1)
+    }
+
     // MARK: - Result cache
 
     @Test("A repeated clause is served from the cache: no 2nd API call, no usage, no re-learning")

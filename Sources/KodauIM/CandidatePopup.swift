@@ -232,7 +232,7 @@ private struct CandidateHUDView: View {
                 Text(shortcut)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(.tertiary))
-                Text(word)
+                Text(word == alternative.originalTyped ? "\(word) · Giữ nguyên" : word)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? .white : .primary)
             }

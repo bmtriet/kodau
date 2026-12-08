@@ -190,11 +190,9 @@ public final class SmartCoordinator: @unchecked Sendable {
             }
         }
 
-        let localResult = localEngine.convert(workingText, precedingContext: precedingContext)
-        let normalizedText = VNIEngine.normalizeOaOeUyToneStyle(
-            localResult.convertedText,
-            preferFirstVowel: cfg.modernTonePlacement
-        )
+        let localResult = localEngine.convert(workingText, precedingContext: precedingContext,
+                                              correctionLevel: cfg.correctionLevel, protectedWords: cfg.protectedWords)
+        let normalizedText = normalizeLocalText(localResult.convertedText, config: cfg)
         let normalizedAlternatives = normalizeAlternatives(
             localResult.alternatives,
             preferFirstVowel: cfg.modernTonePlacement
@@ -207,7 +205,8 @@ public final class SmartCoordinator: @unchecked Sendable {
             source: localResult.source,
             vietnameseRatio: localResult.vietnameseRatio,
             alternatives: normalizedAlternatives,
-            latencyMs: workingText == text ? localResult.latencyMs : elapsedMs()
+            latencyMs: workingText == text ? localResult.latencyMs : elapsedMs(),
+            typoFixes: normalizedTypoFixes(localResult.typoFixes, in: normalizedText)
         )
     }
 
@@ -312,11 +311,9 @@ public final class SmartCoordinator: @unchecked Sendable {
         }
 
         // 3. Run LocalDiacriticEngine first (<1ms)
-        let rawLocalResult = localEngine.convert(workingText, precedingContext: precedingContext)
-        let normalizedLocalText = VNIEngine.normalizeOaOeUyToneStyle(
-            rawLocalResult.convertedText,
-            preferFirstVowel: cfg.modernTonePlacement
-        )
+        let rawLocalResult = localEngine.convert(workingText, precedingContext: precedingContext,
+                                              correctionLevel: cfg.correctionLevel, protectedWords: cfg.protectedWords)
+        let normalizedLocalText = normalizeLocalText(rawLocalResult.convertedText, config: cfg)
         let normalizedLocalAlternatives = normalizeAlternatives(
             rawLocalResult.alternatives,
             preferFirstVowel: cfg.modernTonePlacement
@@ -328,7 +325,8 @@ public final class SmartCoordinator: @unchecked Sendable {
             source: rawLocalResult.source,
             vietnameseRatio: rawLocalResult.vietnameseRatio,
             alternatives: normalizedLocalAlternatives,
-            latencyMs: rawLocalResult.latencyMs
+            latencyMs: rawLocalResult.latencyMs,
+            typoFixes: normalizedTypoFixes(rawLocalResult.typoFixes, in: normalizedLocalText)
         )
 
         // 4. Offline-only strategy or no API key configured -> stay 100% local
@@ -365,7 +363,8 @@ public final class SmartCoordinator: @unchecked Sendable {
             model: cfg.geminiModel,
             mode: restoreMode
         )
-        if let cached = cachedGeminiEntry(for: cacheKey, correctionGeneration: correctionGeneration) {
+        if localResult.typoFixes.isEmpty, cfg.protectedWords.isEmpty,
+           let cached = cachedGeminiEntry(for: cacheKey, correctionGeneration: correctionGeneration) {
             setLastGeminiSkipReason(.cacheHit)
             store.recordConversionEvent(source: .localExact)
             return ConversionResult(
@@ -411,8 +410,14 @@ public final class SmartCoordinator: @unchecked Sendable {
         do {
             setLastGeminiSkipReason(nil)
 
+            let correctedBases = Dictionary(uniqueKeysWithValues: localResult.typoFixes.map {
+                ($0.wordIndex, VietnamesePhonology.preserveCasing(from: $0.typed, to: TypoCorrector.base($0.corrected)))
+            })
+            let geminiInput = TextSegmenter.segment(workingText).map {
+                correctedBases[$0.wordIndex] ?? $0.raw
+            }.joined()
             let restore = makeGeminiRestoreCall(
-                text: workingText,
+                text: geminiInput,
                 precedingContext: precedingContext,
                 apiKey: cfg.effectiveAPIKey,
                 model: cfg.geminiModel,
@@ -439,7 +444,27 @@ public final class SmartCoordinator: @unchecked Sendable {
             // What the user explicitly taught in context beats the model: a word the user picked/fixed here is
             // put back before the answer is shown, cached, or learned (so a wrong model answer is never re-taught).
             let userEnforced = store.enforceUserVerifiedChoices(in: normalizedGeminiText, precedingContext: precedingContext)
-            let finalText = userEnforced.text
+            let modelWords = TextSegmenter.wordTokens(from: userEnforced.text)
+            let typedWords = TextSegmenter.wordTokens(from: workingText)
+            guard modelWords.count == typedWords.count else {
+                store.recordConversionEvent(source: localResult.source)
+                return localResult
+            }
+            let offlineFixes = Dictionary(uniqueKeysWithValues: localResult.typoFixes.map { ($0.wordIndex, $0) })
+            let protected = Set(cfg.protectedWords.map(TypoCorrector.base))
+            let finalText = TextSegmenter.segment(workingText).map { segment in
+                guard segment.isWord else { return segment.raw }
+                let word = modelWords[segment.wordIndex]
+                if protected.contains(TypoCorrector.base(segment.raw)) { return segment.raw }
+                if let fix = offlineFixes[segment.wordIndex], TypoCorrector.base(word) != TypoCorrector.base(fix.corrected) {
+                    return fix.corrected
+                }
+                if TypoCorrector.base(word) != TypoCorrector.base(segment.raw),
+                   store.typoChoices(for: segment.raw)[TypoCorrector.base(word)] == false {
+                    return segment.raw
+                }
+                return word
+            }.joined()
             if !userEnforced.changed.isEmpty {
                 KodauLog.geminiEvent("kept \(userEnforced.changed.count) user-taught word(s) over the Gemini answer")
             }
@@ -447,6 +472,15 @@ public final class SmartCoordinator: @unchecked Sendable {
                 geminiResult.alternatives,
                 preferFirstVowel: cfg.modernTonePlacement
             )
+
+            let typoFixes = normalizedTypoFixes(localResult.typoFixes, in: finalText)
+            let alternatives = normalizedGeminiAlternatives.filter {
+                typedWords.indices.contains($0.wordIndex) && offlineFixes[$0.wordIndex] == nil
+                    && !protected.contains(TypoCorrector.base(typedWords[$0.wordIndex]))
+            } + typoFixes.map {
+                WordAlternative(wordIndex: $0.wordIndex, baseWord: TypoCorrector.base($0.corrected),
+                                selected: $0.corrected, candidates: [$0.corrected, $0.typed], originalTyped: $0.typed)
+            }
 
             // Distill & learn Gemini's restoration into the local SQLite brain
             store.learnFromText(finalText, source: "gemini", userVerified: false)
@@ -462,13 +496,13 @@ public final class SmartCoordinator: @unchecked Sendable {
             store.recordConversionEvent(source: .geminiAPI)
 
             let cachedCore = finalText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !cachedCore.isEmpty {
+            if !cachedCore.isEmpty, typoFixes.isEmpty, protected.isEmpty {
                 storeGeminiEntry(
                     GeminiCacheEntry(
                         text: cachedCore,
                         confidence: geminiResult.confidence,
                         vietnameseRatio: geminiResult.vietnameseRatio,
-                        alternatives: normalizedGeminiAlternatives,
+                        alternatives: alternatives,
                         correctionGeneration: correctionGeneration,
                         storedAt: Date()
                     ),
@@ -482,9 +516,10 @@ public final class SmartCoordinator: @unchecked Sendable {
                 confidence: geminiResult.confidence,
                 source: .geminiAPI,
                 vietnameseRatio: geminiResult.vietnameseRatio,
-                alternatives: normalizedGeminiAlternatives,
+                alternatives: alternatives,
                 latencyMs: elapsedMs(),
-                tokenUsage: geminiResult.tokenUsage
+                tokenUsage: geminiResult.tokenUsage,
+                typoFixes: typoFixes
             )
         } catch {
             // Graceful fallback to LocalDiacriticEngine on any network/API error
@@ -819,6 +854,25 @@ public final class SmartCoordinator: @unchecked Sendable {
         return leading + core + trailing
     }
 
+    private func normalizeLocalText(_ text: String, config: AppConfig) -> String {
+        if config.protectedWords.isEmpty {
+            return VNIEngine.normalizeOaOeUyToneStyle(text, preferFirstVowel: config.modernTonePlacement)
+        }
+        let protected = Set(config.protectedWords.map(TypoCorrector.base))
+        return TextSegmenter.segment(text).map { segment in
+            guard segment.isWord, !protected.contains(TypoCorrector.base(segment.raw)) else { return segment.raw }
+            return VNIEngine.normalizeOaOeUyToneStyle(segment.raw, preferFirstVowel: config.modernTonePlacement)
+        }.joined()
+    }
+
+    private func normalizedTypoFixes(_ fixes: [TypoFix], in text: String) -> [TypoFix] {
+        guard !fixes.isEmpty else { return [] }
+        let words = TextSegmenter.wordTokens(from: text)
+        return fixes.map {
+            TypoFix(wordIndex: $0.wordIndex, typed: $0.typed, corrected: words[$0.wordIndex], kind: $0.kind)
+        }
+    }
+
     private func normalizeAlternatives(
         _ alternatives: [WordAlternative],
         preferFirstVowel: Bool
@@ -842,7 +896,8 @@ public final class SmartCoordinator: @unchecked Sendable {
                 wordIndex: alt.wordIndex,
                 baseWord: alt.baseWord,
                 selected: normalizedSelected,
-                candidates: normalizedCandidates
+                candidates: normalizedCandidates,
+                originalTyped: alt.originalTyped
             )
         }
     }

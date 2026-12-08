@@ -16,10 +16,15 @@ public enum CorrectionAction: String, Codable, CaseIterable, Sendable {
     /// The user went back into already-committed text and fixed a word Kodau restored.
     case editAfterCommit = "edit_after_commit"
 
+    case typoAccepted = "typo_accepted"
+    case typoRejected = "typo_rejected"
+
     public var id: String { rawValue }
 
     public var label: String {
         switch self {
+        case .typoAccepted: return "Chấp nhận sửa lỗi gõ"
+        case .typoRejected: return "Giữ từ đã gõ"
         case .candidatePick: return "Chọn từ khác"
         case .retype: return "Gõ lại từ"
         case .revertClause: return "Hoàn nguyên câu"

@@ -59,6 +59,13 @@ func printHumanReport(_ report: BenchmarkReport, options: BenchOptions) {
         print("\(file.name): \(percent(file.wordAccuracy)) word · \(percent(file.sentenceAccuracy)) sentence "
               + "(\(file.lineCount) lines, \(file.correctWords)/\(file.totalWords) words)")
     }
+    if let core = report.files.first(where: { $0.name == "core.jsonl" }) {
+        print("Core false corrections: \(core.falseCorrections)")
+    }
+    if let typos = report.files.first(where: { $0.name == "typos.jsonl" }), typos.typoCount > 0 {
+        print("Typo fix rate: \(percent(Double(typos.fixedTypos) / Double(typos.typoCount))) "
+              + "(\(typos.fixedTypos)/\(typos.typoCount))")
+    }
     if report.files.count > 1 {
         print("")
         print("TOTAL: \(percent(report.wordAccuracy)) word · \(percent(report.sentenceAccuracy)) sentence "
@@ -92,7 +99,10 @@ func jsonPayload(_ report: BenchmarkReport, options: BenchOptions) -> [String: A
                 "sentenceAccuracy": file.sentenceAccuracy,
                 "lineCount": file.lineCount,
                 "correctWords": file.correctWords,
-                "totalWords": file.totalWords
+                "totalWords": file.totalWords,
+                "fixedTypos": file.fixedTypos,
+                "typoCount": file.typoCount,
+                "falseCorrections": file.falseCorrections
             ]
         },
         "failureCount": failures.count,

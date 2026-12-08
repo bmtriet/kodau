@@ -1,0 +1,320 @@
+{"raw": "minh dnag doi o cong", "expected": "mình đang đợi ở cổng"}
+{"raw": "minh co di an khogn", "expected": "mình có đi ăn không"}
+{"raw": "minh nghe tieengs mua roi", "expected": "mình nghe tiếng mưa rồi"}
+{"raw": "minh co mo dduowcj cua chua", "expected": "mình có mở được cửa chưa"}
+{"raw": "minh kong thay tin nhan", "expected": "mình không thấy tin nhắn"}
+{"raw": "minh dnag xem lai pull request", "expected": "mình đang xem lại pull request"}
+{"raw": "minh dnag anh len nhom roi", "expected": "mình đăng ảnh lên nhóm rồi"}
+{"raw": "minh chay build dduowcj chua", "expected": "mình chạy build được chưa"}
+{"raw": "minh co thay loi tren staging khogn", "expected": "mình có thấy lỗi trên staging không"}
+{"raw": "minh dag doc tai lieu API", "expected": "mình đang đọc tài liệu API"}
+{"raw": "minh bat tiengg trong cuoc goi nhe", "expected": "mình bật tiếng trong cuộc gọi nhé"}
+{"raw": "minh thu lai duowng dan nay", "expected": "mình thử lại đường dẫn này"}
+{"raw": "minh khoong nen deploy luc nay", "expected": "mình không nên deploy lúc này"}
+{"raw": "minh dangg kiem tra log roi", "expected": "mình đang kiểm tra log rồi"}
+{"raw": "minh nho gui file truocw gio hop", "expected": "mình nhớ gửi file trước giờ họp"}
+{"raw": "minh muosn dat ban toi nay", "expected": "mình muốn đặt bàn tối nay"}
+{"raw": "minh gui duogn dan cho khach nhe", "expected": "mình gửi đường dẫn cho khách nhé"}
+{"raw": "minh can quyenf truy cap repo", "expected": "mình cần quyền truy cập repo"}
+{"raw": "minh xem giusp loi ket noi nay", "expected": "mình xem giúp lỗi kết nối này"}
+{"raw": "minh dang chuanr bi ban demo", "expected": "mình đang chuẩn bị bản demo"}
+{"raw": "ban dnag doi o cong", "expected": "bạn đang đợi ở cổng"}
+{"raw": "ban co di an khogn", "expected": "bạn có đi ăn không"}
+{"raw": "ban nghe tieengs mua roi", "expected": "bạn nghe tiếng mưa rồi"}
+{"raw": "ban co mo dduowcj cua chua", "expected": "bạn có mở được cửa chưa"}
+{"raw": "ban kong thay tin nhan", "expected": "bạn không thấy tin nhắn"}
+{"raw": "ban dnag xem lai pull request", "expected": "bạn đang xem lại pull request"}
+{"raw": "ban dnag anh len nhom roi", "expected": "bạn đăng ảnh lên nhóm rồi"}
+{"raw": "ban chay build dduowcj chua", "expected": "bạn chạy build được chưa"}
+{"raw": "ban co thay loi tren staging khogn", "expected": "bạn có thấy lỗi trên staging không"}
+{"raw": "ban dag doc tai lieu API", "expected": "bạn đang đọc tài liệu API"}
+{"raw": "ban bat tiengg trong cuoc goi nhe", "expected": "bạn bật tiếng trong cuộc gọi nhé"}
+{"raw": "ban thu lai duowng dan nay", "expected": "bạn thử lại đường dẫn này"}
+{"raw": "ban khoong nen deploy luc nay", "expected": "bạn không nên deploy lúc này"}
+{"raw": "ban dangg kiem tra log roi", "expected": "bạn đang kiểm tra log rồi"}
+{"raw": "ban nho gui file truocw gio hop", "expected": "bạn nhớ gửi file trước giờ họp"}
+{"raw": "ban muosn dat ban toi nay", "expected": "bạn muốn đặt bàn tối nay"}
+{"raw": "ban gui duogn dan cho khach nhe", "expected": "bạn gửi đường dẫn cho khách nhé"}
+{"raw": "ban can quyenf truy cap repo", "expected": "bạn cần quyền truy cập repo"}
+{"raw": "ban xem giusp loi ket noi nay", "expected": "bạn xem giúp lỗi kết nối này"}
+{"raw": "ban dang chuanr bi ban demo", "expected": "bạn đang chuẩn bị bản demo"}
+{"raw": "anh dnag doi o cong", "expected": "anh đang đợi ở cổng"}
+{"raw": "anh co di an khogn", "expected": "anh có đi ăn không"}
+{"raw": "anh nghe tieengs mua roi", "expected": "anh nghe tiếng mưa rồi"}
+{"raw": "anh co mo dduowcj cua chua", "expected": "anh có mở được cửa chưa"}
+{"raw": "anh kong thay tin nhan", "expected": "anh không thấy tin nhắn"}
+{"raw": "anh dnag xem lai pull request", "expected": "anh đang xem lại pull request"}
+{"raw": "anh dnag anh len nhom roi", "expected": "anh đăng ảnh lên nhóm rồi"}
+{"raw": "anh chay build dduowcj chua", "expected": "anh chạy build được chưa"}
+{"raw": "anh co thay loi tren staging khogn", "expected": "anh có thấy lỗi trên staging không"}
+{"raw": "anh dag doc tai lieu API", "expected": "anh đang đọc tài liệu API"}
+{"raw": "anh bat tiengg trong cuoc goi nhe", "expected": "anh bật tiếng trong cuộc gọi nhé"}
+{"raw": "anh thu lai duowng dan nay", "expected": "anh thử lại đường dẫn này"}
+{"raw": "anh khoong nen deploy luc nay", "expected": "anh không nên deploy lúc này"}
+{"raw": "anh dangg kiem tra log roi", "expected": "anh đang kiểm tra log rồi"}
+{"raw": "anh nho gui file truocw gio hop", "expected": "anh nhớ gửi file trước giờ họp"}
+{"raw": "anh muosn dat ban toi nay", "expected": "anh muốn đặt bàn tối nay"}
+{"raw": "anh gui duogn dan cho khach nhe", "expected": "anh gửi đường dẫn cho khách nhé"}
+{"raw": "anh can quyenf truy cap repo", "expected": "anh cần quyền truy cập repo"}
+{"raw": "anh xem giusp loi ket noi nay", "expected": "anh xem giúp lỗi kết nối này"}
+{"raw": "anh dang chuanr bi ban demo", "expected": "anh đang chuẩn bị bản demo"}
+{"raw": "chi dnag doi o cong", "expected": "chị đang đợi ở cổng"}
+{"raw": "chi co di an khogn", "expected": "chị có đi ăn không"}
+{"raw": "chi nghe tieengs mua roi", "expected": "chị nghe tiếng mưa rồi"}
+{"raw": "chi co mo dduowcj cua chua", "expected": "chị có mở được cửa chưa"}
+{"raw": "chi kong thay tin nhan", "expected": "chị không thấy tin nhắn"}
+{"raw": "chi dnag xem lai pull request", "expected": "chị đang xem lại pull request"}
+{"raw": "chi dnag anh len nhom roi", "expected": "chị đăng ảnh lên nhóm rồi"}
+{"raw": "chi chay build dduowcj chua", "expected": "chị chạy build được chưa"}
+{"raw": "chi co thay loi tren staging khogn", "expected": "chị có thấy lỗi trên staging không"}
+{"raw": "chi dag doc tai lieu API", "expected": "chị đang đọc tài liệu API"}
+{"raw": "chi bat tiengg trong cuoc goi nhe", "expected": "chị bật tiếng trong cuộc gọi nhé"}
+{"raw": "chi thu lai duowng dan nay", "expected": "chị thử lại đường dẫn này"}
+{"raw": "chi khoong nen deploy luc nay", "expected": "chị không nên deploy lúc này"}
+{"raw": "chi dangg kiem tra log roi", "expected": "chị đang kiểm tra log rồi"}
+{"raw": "chi nho gui file truocw gio hop", "expected": "chị nhớ gửi file trước giờ họp"}
+{"raw": "chi muosn dat ban toi nay", "expected": "chị muốn đặt bàn tối nay"}
+{"raw": "chi gui duogn dan cho khach nhe", "expected": "chị gửi đường dẫn cho khách nhé"}
+{"raw": "chi can quyenf truy cap repo", "expected": "chị cần quyền truy cập repo"}
+{"raw": "chi xem giusp loi ket noi nay", "expected": "chị xem giúp lỗi kết nối này"}
+{"raw": "chi dang chuanr bi ban demo", "expected": "chị đang chuẩn bị bản demo"}
+{"raw": "em dnag doi o cong", "expected": "em đang đợi ở cổng"}
+{"raw": "em co di an khogn", "expected": "em có đi ăn không"}
+{"raw": "em nghe tieengs mua roi", "expected": "em nghe tiếng mưa rồi"}
+{"raw": "em co mo dduowcj cua chua", "expected": "em có mở được cửa chưa"}
+{"raw": "em kong thay tin nhan", "expected": "em không thấy tin nhắn"}
+{"raw": "em dnag xem lai pull request", "expected": "em đang xem lại pull request"}
+{"raw": "em dnag anh len nhom roi", "expected": "em đăng ảnh lên nhóm rồi"}
+{"raw": "em chay build dduowcj chua", "expected": "em chạy build được chưa"}
+{"raw": "em co thay loi tren staging khogn", "expected": "em có thấy lỗi trên staging không"}
+{"raw": "em dag doc tai lieu API", "expected": "em đang đọc tài liệu API"}
+{"raw": "em bat tiengg trong cuoc goi nhe", "expected": "em bật tiếng trong cuộc gọi nhé"}
+{"raw": "em thu lai duowng dan nay", "expected": "em thử lại đường dẫn này"}
+{"raw": "em khoong nen deploy luc nay", "expected": "em không nên deploy lúc này"}
+{"raw": "em dangg kiem tra log roi", "expected": "em đang kiểm tra log rồi"}
+{"raw": "em nho gui file truocw gio hop", "expected": "em nhớ gửi file trước giờ họp"}
+{"raw": "em muosn dat ban toi nay", "expected": "em muốn đặt bàn tối nay"}
+{"raw": "em gui duogn dan cho khach nhe", "expected": "em gửi đường dẫn cho khách nhé"}
+{"raw": "em can quyenf truy cap repo", "expected": "em cần quyền truy cập repo"}
+{"raw": "em xem giusp loi ket noi nay", "expected": "em xem giúp lỗi kết nối này"}
+{"raw": "em dang chuanr bi ban demo", "expected": "em đang chuẩn bị bản demo"}
+{"raw": "tui minh dnag doi o cong", "expected": "tụi mình đang đợi ở cổng"}
+{"raw": "tui minh co di an khogn", "expected": "tụi mình có đi ăn không"}
+{"raw": "tui minh nghe tieengs mua roi", "expected": "tụi mình nghe tiếng mưa rồi"}
+{"raw": "tui minh co mo dduowcj cua chua", "expected": "tụi mình có mở được cửa chưa"}
+{"raw": "tui minh kong thay tin nhan", "expected": "tụi mình không thấy tin nhắn"}
+{"raw": "tui minh dnag xem lai pull request", "expected": "tụi mình đang xem lại pull request"}
+{"raw": "tui minh dnag anh len nhom roi", "expected": "tụi mình đăng ảnh lên nhóm rồi"}
+{"raw": "tui minh chay build dduowcj chua", "expected": "tụi mình chạy build được chưa"}
+{"raw": "tui minh co thay loi tren staging khogn", "expected": "tụi mình có thấy lỗi trên staging không"}
+{"raw": "tui minh dag doc tai lieu API", "expected": "tụi mình đang đọc tài liệu API"}
+{"raw": "tui minh bat tiengg trong cuoc goi nhe", "expected": "tụi mình bật tiếng trong cuộc gọi nhé"}
+{"raw": "tui minh thu lai duowng dan nay", "expected": "tụi mình thử lại đường dẫn này"}
+{"raw": "tui minh khoong nen deploy luc nay", "expected": "tụi mình không nên deploy lúc này"}
+{"raw": "tui minh dangg kiem tra log roi", "expected": "tụi mình đang kiểm tra log rồi"}
+{"raw": "tui minh nho gui file truocw gio hop", "expected": "tụi mình nhớ gửi file trước giờ họp"}
+{"raw": "tui minh muosn dat ban toi nay", "expected": "tụi mình muốn đặt bàn tối nay"}
+{"raw": "tui minh gui duogn dan cho khach nhe", "expected": "tụi mình gửi đường dẫn cho khách nhé"}
+{"raw": "tui minh can quyenf truy cap repo", "expected": "tụi mình cần quyền truy cập repo"}
+{"raw": "tui minh xem giusp loi ket noi nay", "expected": "tụi mình xem giúp lỗi kết nối này"}
+{"raw": "tui minh dang chuanr bi ban demo", "expected": "tụi mình đang chuẩn bị bản demo"}
+{"raw": "bon em dnag doi o cong", "expected": "bọn em đang đợi ở cổng"}
+{"raw": "bon em co di an khogn", "expected": "bọn em có đi ăn không"}
+{"raw": "bon em nghe tieengs mua roi", "expected": "bọn em nghe tiếng mưa rồi"}
+{"raw": "bon em co mo dduowcj cua chua", "expected": "bọn em có mở được cửa chưa"}
+{"raw": "bon em kong thay tin nhan", "expected": "bọn em không thấy tin nhắn"}
+{"raw": "bon em dnag xem lai pull request", "expected": "bọn em đang xem lại pull request"}
+{"raw": "bon em dnag anh len nhom roi", "expected": "bọn em đăng ảnh lên nhóm rồi"}
+{"raw": "bon em chay build dduowcj chua", "expected": "bọn em chạy build được chưa"}
+{"raw": "bon em co thay loi tren staging khogn", "expected": "bọn em có thấy lỗi trên staging không"}
+{"raw": "bon em dag doc tai lieu API", "expected": "bọn em đang đọc tài liệu API"}
+{"raw": "bon em bat tiengg trong cuoc goi nhe", "expected": "bọn em bật tiếng trong cuộc gọi nhé"}
+{"raw": "bon em thu lai duowng dan nay", "expected": "bọn em thử lại đường dẫn này"}
+{"raw": "bon em khoong nen deploy luc nay", "expected": "bọn em không nên deploy lúc này"}
+{"raw": "bon em dangg kiem tra log roi", "expected": "bọn em đang kiểm tra log rồi"}
+{"raw": "bon em nho gui file truocw gio hop", "expected": "bọn em nhớ gửi file trước giờ họp"}
+{"raw": "bon em muosn dat ban toi nay", "expected": "bọn em muốn đặt bàn tối nay"}
+{"raw": "bon em gui duogn dan cho khach nhe", "expected": "bọn em gửi đường dẫn cho khách nhé"}
+{"raw": "bon em can quyenf truy cap repo", "expected": "bọn em cần quyền truy cập repo"}
+{"raw": "bon em xem giusp loi ket noi nay", "expected": "bọn em xem giúp lỗi kết nối này"}
+{"raw": "bon em dang chuanr bi ban demo", "expected": "bọn em đang chuẩn bị bản demo"}
+{"raw": "ca nhom dnag doi o cong", "expected": "cả nhóm đang đợi ở cổng"}
+{"raw": "ca nhom co di an khogn", "expected": "cả nhóm có đi ăn không"}
+{"raw": "ca nhom nghe tieengs mua roi", "expected": "cả nhóm nghe tiếng mưa rồi"}
+{"raw": "ca nhom co mo dduowcj cua chua", "expected": "cả nhóm có mở được cửa chưa"}
+{"raw": "ca nhom kong thay tin nhan", "expected": "cả nhóm không thấy tin nhắn"}
+{"raw": "ca nhom dnag xem lai pull request", "expected": "cả nhóm đang xem lại pull request"}
+{"raw": "ca nhom dnag anh len nhom roi", "expected": "cả nhóm đăng ảnh lên nhóm rồi"}
+{"raw": "ca nhom chay build dduowcj chua", "expected": "cả nhóm chạy build được chưa"}
+{"raw": "ca nhom co thay loi tren staging khogn", "expected": "cả nhóm có thấy lỗi trên staging không"}
+{"raw": "ca nhom dag doc tai lieu API", "expected": "cả nhóm đang đọc tài liệu API"}
+{"raw": "ca nhom bat tiengg trong cuoc goi nhe", "expected": "cả nhóm bật tiếng trong cuộc gọi nhé"}
+{"raw": "ca nhom thu lai duowng dan nay", "expected": "cả nhóm thử lại đường dẫn này"}
+{"raw": "ca nhom khoong nen deploy luc nay", "expected": "cả nhóm không nên deploy lúc này"}
+{"raw": "ca nhom dangg kiem tra log roi", "expected": "cả nhóm đang kiểm tra log rồi"}
+{"raw": "ca nhom nho gui file truocw gio hop", "expected": "cả nhóm nhớ gửi file trước giờ họp"}
+{"raw": "ca nhom muosn dat ban toi nay", "expected": "cả nhóm muốn đặt bàn tối nay"}
+{"raw": "ca nhom gui duogn dan cho khach nhe", "expected": "cả nhóm gửi đường dẫn cho khách nhé"}
+{"raw": "ca nhom can quyenf truy cap repo", "expected": "cả nhóm cần quyền truy cập repo"}
+{"raw": "ca nhom xem giusp loi ket noi nay", "expected": "cả nhóm xem giúp lỗi kết nối này"}
+{"raw": "ca nhom dang chuanr bi ban demo", "expected": "cả nhóm đang chuẩn bị bản demo"}
+{"raw": "doi minh dnag doi o cong", "expected": "đội mình đang đợi ở cổng"}
+{"raw": "doi minh co di an khogn", "expected": "đội mình có đi ăn không"}
+{"raw": "doi minh nghe tieengs mua roi", "expected": "đội mình nghe tiếng mưa rồi"}
+{"raw": "doi minh co mo dduowcj cua chua", "expected": "đội mình có mở được cửa chưa"}
+{"raw": "doi minh kong thay tin nhan", "expected": "đội mình không thấy tin nhắn"}
+{"raw": "doi minh dnag xem lai pull request", "expected": "đội mình đang xem lại pull request"}
+{"raw": "doi minh dnag anh len nhom roi", "expected": "đội mình đăng ảnh lên nhóm rồi"}
+{"raw": "doi minh chay build dduowcj chua", "expected": "đội mình chạy build được chưa"}
+{"raw": "doi minh co thay loi tren staging khogn", "expected": "đội mình có thấy lỗi trên staging không"}
+{"raw": "doi minh dag doc tai lieu API", "expected": "đội mình đang đọc tài liệu API"}
+{"raw": "doi minh bat tiengg trong cuoc goi nhe", "expected": "đội mình bật tiếng trong cuộc gọi nhé"}
+{"raw": "doi minh thu lai duowng dan nay", "expected": "đội mình thử lại đường dẫn này"}
+{"raw": "doi minh khoong nen deploy luc nay", "expected": "đội mình không nên deploy lúc này"}
+{"raw": "doi minh dangg kiem tra log roi", "expected": "đội mình đang kiểm tra log rồi"}
+{"raw": "doi minh nho gui file truocw gio hop", "expected": "đội mình nhớ gửi file trước giờ họp"}
+{"raw": "doi minh muosn dat ban toi nay", "expected": "đội mình muốn đặt bàn tối nay"}
+{"raw": "doi minh gui duogn dan cho khach nhe", "expected": "đội mình gửi đường dẫn cho khách nhé"}
+{"raw": "doi minh can quyenf truy cap repo", "expected": "đội mình cần quyền truy cập repo"}
+{"raw": "doi minh xem giusp loi ket noi nay", "expected": "đội mình xem giúp lỗi kết nối này"}
+{"raw": "doi minh dang chuanr bi ban demo", "expected": "đội mình đang chuẩn bị bản demo"}
+{"raw": "ben minh dnag doi o cong", "expected": "bên mình đang đợi ở cổng"}
+{"raw": "ben minh co di an khogn", "expected": "bên mình có đi ăn không"}
+{"raw": "ben minh nghe tieengs mua roi", "expected": "bên mình nghe tiếng mưa rồi"}
+{"raw": "ben minh co mo dduowcj cua chua", "expected": "bên mình có mở được cửa chưa"}
+{"raw": "ben minh kong thay tin nhan", "expected": "bên mình không thấy tin nhắn"}
+{"raw": "ben minh dnag xem lai pull request", "expected": "bên mình đang xem lại pull request"}
+{"raw": "ben minh dnag anh len nhom roi", "expected": "bên mình đăng ảnh lên nhóm rồi"}
+{"raw": "ben minh chay build dduowcj chua", "expected": "bên mình chạy build được chưa"}
+{"raw": "ben minh co thay loi tren staging khogn", "expected": "bên mình có thấy lỗi trên staging không"}
+{"raw": "ben minh dag doc tai lieu API", "expected": "bên mình đang đọc tài liệu API"}
+{"raw": "ben minh bat tiengg trong cuoc goi nhe", "expected": "bên mình bật tiếng trong cuộc gọi nhé"}
+{"raw": "ben minh thu lai duowng dan nay", "expected": "bên mình thử lại đường dẫn này"}
+{"raw": "ben minh khoong nen deploy luc nay", "expected": "bên mình không nên deploy lúc này"}
+{"raw": "ben minh dangg kiem tra log roi", "expected": "bên mình đang kiểm tra log rồi"}
+{"raw": "ben minh nho gui file truocw gio hop", "expected": "bên mình nhớ gửi file trước giờ họp"}
+{"raw": "ben minh muosn dat ban toi nay", "expected": "bên mình muốn đặt bàn tối nay"}
+{"raw": "ben minh gui duogn dan cho khach nhe", "expected": "bên mình gửi đường dẫn cho khách nhé"}
+{"raw": "ben minh can quyenf truy cap repo", "expected": "bên mình cần quyền truy cập repo"}
+{"raw": "ben minh xem giusp loi ket noi nay", "expected": "bên mình xem giúp lỗi kết nối này"}
+{"raw": "ben minh dang chuanr bi ban demo", "expected": "bên mình đang chuẩn bị bản demo"}
+{"raw": "moi nguoi dnag doi o cong", "expected": "mọi người đang đợi ở cổng"}
+{"raw": "moi nguoi co di an khogn", "expected": "mọi người có đi ăn không"}
+{"raw": "moi nguoi nghe tieengs mua roi", "expected": "mọi người nghe tiếng mưa rồi"}
+{"raw": "moi nguoi co mo dduowcj cua chua", "expected": "mọi người có mở được cửa chưa"}
+{"raw": "moi nguoi kong thay tin nhan", "expected": "mọi người không thấy tin nhắn"}
+{"raw": "moi nguoi dnag xem lai pull request", "expected": "mọi người đang xem lại pull request"}
+{"raw": "moi nguoi dnag anh len nhom roi", "expected": "mọi người đăng ảnh lên nhóm rồi"}
+{"raw": "moi nguoi chay build dduowcj chua", "expected": "mọi người chạy build được chưa"}
+{"raw": "moi nguoi co thay loi tren staging khogn", "expected": "mọi người có thấy lỗi trên staging không"}
+{"raw": "moi nguoi dag doc tai lieu API", "expected": "mọi người đang đọc tài liệu API"}
+{"raw": "moi nguoi bat tiengg trong cuoc goi nhe", "expected": "mọi người bật tiếng trong cuộc gọi nhé"}
+{"raw": "moi nguoi thu lai duowng dan nay", "expected": "mọi người thử lại đường dẫn này"}
+{"raw": "moi nguoi khoong nen deploy luc nay", "expected": "mọi người không nên deploy lúc này"}
+{"raw": "moi nguoi dangg kiem tra log roi", "expected": "mọi người đang kiểm tra log rồi"}
+{"raw": "moi nguoi nho gui file truocw gio hop", "expected": "mọi người nhớ gửi file trước giờ họp"}
+{"raw": "moi nguoi muosn dat ban toi nay", "expected": "mọi người muốn đặt bàn tối nay"}
+{"raw": "moi nguoi gui duogn dan cho khach nhe", "expected": "mọi người gửi đường dẫn cho khách nhé"}
+{"raw": "moi nguoi can quyenf truy cap repo", "expected": "mọi người cần quyền truy cập repo"}
+{"raw": "moi nguoi xem giusp loi ket noi nay", "expected": "mọi người xem giúp lỗi kết nối này"}
+{"raw": "moi nguoi dang chuanr bi ban demo", "expected": "mọi người đang chuẩn bị bản demo"}
+{"raw": "hai dua dnag doi o cong", "expected": "hai đứa đang đợi ở cổng"}
+{"raw": "hai dua co di an khogn", "expected": "hai đứa có đi ăn không"}
+{"raw": "hai dua nghe tieengs mua roi", "expected": "hai đứa nghe tiếng mưa rồi"}
+{"raw": "hai dua co mo dduowcj cua chua", "expected": "hai đứa có mở được cửa chưa"}
+{"raw": "hai dua kong thay tin nhan", "expected": "hai đứa không thấy tin nhắn"}
+{"raw": "hai dua dnag xem lai pull request", "expected": "hai đứa đang xem lại pull request"}
+{"raw": "hai dua dnag anh len nhom roi", "expected": "hai đứa đăng ảnh lên nhóm rồi"}
+{"raw": "hai dua chay build dduowcj chua", "expected": "hai đứa chạy build được chưa"}
+{"raw": "hai dua co thay loi tren staging khogn", "expected": "hai đứa có thấy lỗi trên staging không"}
+{"raw": "hai dua dag doc tai lieu API", "expected": "hai đứa đang đọc tài liệu API"}
+{"raw": "hai dua bat tiengg trong cuoc goi nhe", "expected": "hai đứa bật tiếng trong cuộc gọi nhé"}
+{"raw": "hai dua thu lai duowng dan nay", "expected": "hai đứa thử lại đường dẫn này"}
+{"raw": "hai dua khoong nen deploy luc nay", "expected": "hai đứa không nên deploy lúc này"}
+{"raw": "hai dua dangg kiem tra log roi", "expected": "hai đứa đang kiểm tra log rồi"}
+{"raw": "hai dua nho gui file truocw gio hop", "expected": "hai đứa nhớ gửi file trước giờ họp"}
+{"raw": "hai dua muosn dat ban toi nay", "expected": "hai đứa muốn đặt bàn tối nay"}
+{"raw": "hai dua gui duogn dan cho khach nhe", "expected": "hai đứa gửi đường dẫn cho khách nhé"}
+{"raw": "hai dua can quyenf truy cap repo", "expected": "hai đứa cần quyền truy cập repo"}
+{"raw": "hai dua xem giusp loi ket noi nay", "expected": "hai đứa xem giúp lỗi kết nối này"}
+{"raw": "hai dua dang chuanr bi ban demo", "expected": "hai đứa đang chuẩn bị bản demo"}
+{"raw": "ho dnag doi o cong", "expected": "họ đang đợi ở cổng"}
+{"raw": "ho co di an khogn", "expected": "họ có đi ăn không"}
+{"raw": "ho nghe tieengs mua roi", "expected": "họ nghe tiếng mưa rồi"}
+{"raw": "ho co mo dduowcj cua chua", "expected": "họ có mở được cửa chưa"}
+{"raw": "ho kong thay tin nhan", "expected": "họ không thấy tin nhắn"}
+{"raw": "ho dnag xem lai pull request", "expected": "họ đang xem lại pull request"}
+{"raw": "ho dnag anh len nhom roi", "expected": "họ đăng ảnh lên nhóm rồi"}
+{"raw": "ho chay build dduowcj chua", "expected": "họ chạy build được chưa"}
+{"raw": "ho co thay loi tren staging khogn", "expected": "họ có thấy lỗi trên staging không"}
+{"raw": "ho dag doc tai lieu API", "expected": "họ đang đọc tài liệu API"}
+{"raw": "ho bat tiengg trong cuoc goi nhe", "expected": "họ bật tiếng trong cuộc gọi nhé"}
+{"raw": "ho thu lai duowng dan nay", "expected": "họ thử lại đường dẫn này"}
+{"raw": "ho khoong nen deploy luc nay", "expected": "họ không nên deploy lúc này"}
+{"raw": "ho dangg kiem tra log roi", "expected": "họ đang kiểm tra log rồi"}
+{"raw": "ho nho gui file truocw gio hop", "expected": "họ nhớ gửi file trước giờ họp"}
+{"raw": "ho muosn dat ban toi nay", "expected": "họ muốn đặt bàn tối nay"}
+{"raw": "ho gui duogn dan cho khach nhe", "expected": "họ gửi đường dẫn cho khách nhé"}
+{"raw": "ho can quyenf truy cap repo", "expected": "họ cần quyền truy cập repo"}
+{"raw": "ho xem giusp loi ket noi nay", "expected": "họ xem giúp lỗi kết nối này"}
+{"raw": "ho dang chuanr bi ban demo", "expected": "họ đang chuẩn bị bản demo"}
+{"raw": "cac ban dnag doi o cong", "expected": "các bạn đang đợi ở cổng"}
+{"raw": "cac ban co di an khogn", "expected": "các bạn có đi ăn không"}
+{"raw": "cac ban nghe tieengs mua roi", "expected": "các bạn nghe tiếng mưa rồi"}
+{"raw": "cac ban co mo dduowcj cua chua", "expected": "các bạn có mở được cửa chưa"}
+{"raw": "cac ban kong thay tin nhan", "expected": "các bạn không thấy tin nhắn"}
+{"raw": "cac ban dnag xem lai pull request", "expected": "các bạn đang xem lại pull request"}
+{"raw": "cac ban dnag anh len nhom roi", "expected": "các bạn đăng ảnh lên nhóm rồi"}
+{"raw": "cac ban chay build dduowcj chua", "expected": "các bạn chạy build được chưa"}
+{"raw": "cac ban co thay loi tren staging khogn", "expected": "các bạn có thấy lỗi trên staging không"}
+{"raw": "cac ban dag doc tai lieu API", "expected": "các bạn đang đọc tài liệu API"}
+{"raw": "cac ban bat tiengg trong cuoc goi nhe", "expected": "các bạn bật tiếng trong cuộc gọi nhé"}
+{"raw": "cac ban thu lai duowng dan nay", "expected": "các bạn thử lại đường dẫn này"}
+{"raw": "cac ban khoong nen deploy luc nay", "expected": "các bạn không nên deploy lúc này"}
+{"raw": "cac ban dangg kiem tra log roi", "expected": "các bạn đang kiểm tra log rồi"}
+{"raw": "cac ban nho gui file truocw gio hop", "expected": "các bạn nhớ gửi file trước giờ họp"}
+{"raw": "cac ban muosn dat ban toi nay", "expected": "các bạn muốn đặt bàn tối nay"}
+{"raw": "cac ban gui duogn dan cho khach nhe", "expected": "các bạn gửi đường dẫn cho khách nhé"}
+{"raw": "cac ban can quyenf truy cap repo", "expected": "các bạn cần quyền truy cập repo"}
+{"raw": "cac ban xem giusp loi ket noi nay", "expected": "các bạn xem giúp lỗi kết nối này"}
+{"raw": "cac ban dang chuanr bi ban demo", "expected": "các bạn đang chuẩn bị bản demo"}
+{"raw": "khach hang dnag doi o cong", "expected": "khách hàng đang đợi ở cổng"}
+{"raw": "khach hang co di an khogn", "expected": "khách hàng có đi ăn không"}
+{"raw": "khach hang nghe tieengs mua roi", "expected": "khách hàng nghe tiếng mưa rồi"}
+{"raw": "khach hang co mo dduowcj cua chua", "expected": "khách hàng có mở được cửa chưa"}
+{"raw": "khach hang kong thay tin nhan", "expected": "khách hàng không thấy tin nhắn"}
+{"raw": "khach hang dnag xem lai pull request", "expected": "khách hàng đang xem lại pull request"}
+{"raw": "khach hang dnag anh len nhom roi", "expected": "khách hàng đăng ảnh lên nhóm rồi"}
+{"raw": "khach hang chay build dduowcj chua", "expected": "khách hàng chạy build được chưa"}
+{"raw": "khach hang co thay loi tren staging khogn", "expected": "khách hàng có thấy lỗi trên staging không"}
+{"raw": "khach hang dag doc tai lieu API", "expected": "khách hàng đang đọc tài liệu API"}
+{"raw": "khach hang bat tiengg trong cuoc goi nhe", "expected": "khách hàng bật tiếng trong cuộc gọi nhé"}
+{"raw": "khach hang thu lai duowng dan nay", "expected": "khách hàng thử lại đường dẫn này"}
+{"raw": "khach hang khoong nen deploy luc nay", "expected": "khách hàng không nên deploy lúc này"}
+{"raw": "khach hang dangg kiem tra log roi", "expected": "khách hàng đang kiểm tra log rồi"}
+{"raw": "khach hang nho gui file truocw gio hop", "expected": "khách hàng nhớ gửi file trước giờ họp"}
+{"raw": "khach hang muosn dat ban toi nay", "expected": "khách hàng muốn đặt bàn tối nay"}
+{"raw": "khach hang gui duogn dan cho khach nhe", "expected": "khách hàng gửi đường dẫn cho khách nhé"}
+{"raw": "khach hang can quyenf truy cap repo", "expected": "khách hàng cần quyền truy cập repo"}
+{"raw": "khach hang xem giusp loi ket noi nay", "expected": "khách hàng xem giúp lỗi kết nối này"}
+{"raw": "khach hang dang chuanr bi ban demo", "expected": "khách hàng đang chuẩn bị bản demo"}
+{"raw": "dong nghiep dnag doi o cong", "expected": "đồng nghiệp đang đợi ở cổng"}
+{"raw": "dong nghiep co di an khogn", "expected": "đồng nghiệp có đi ăn không"}
+{"raw": "dong nghiep nghe tieengs mua roi", "expected": "đồng nghiệp nghe tiếng mưa rồi"}
+{"raw": "dong nghiep co mo dduowcj cua chua", "expected": "đồng nghiệp có mở được cửa chưa"}
+{"raw": "dong nghiep kong thay tin nhan", "expected": "đồng nghiệp không thấy tin nhắn"}
+{"raw": "dong nghiep dnag xem lai pull request", "expected": "đồng nghiệp đang xem lại pull request"}
+{"raw": "dong nghiep dnag anh len nhom roi", "expected": "đồng nghiệp đăng ảnh lên nhóm rồi"}
+{"raw": "dong nghiep chay build dduowcj chua", "expected": "đồng nghiệp chạy build được chưa"}
+{"raw": "dong nghiep co thay loi tren staging khogn", "expected": "đồng nghiệp có thấy lỗi trên staging không"}
+{"raw": "dong nghiep dag doc tai lieu API", "expected": "đồng nghiệp đang đọc tài liệu API"}
+{"raw": "dong nghiep bat tiengg trong cuoc goi nhe", "expected": "đồng nghiệp bật tiếng trong cuộc gọi nhé"}
+{"raw": "dong nghiep thu lai duowng dan nay", "expected": "đồng nghiệp thử lại đường dẫn này"}
+{"raw": "dong nghiep khoong nen deploy luc nay", "expected": "đồng nghiệp không nên deploy lúc này"}
+{"raw": "dong nghiep dangg kiem tra log roi", "expected": "đồng nghiệp đang kiểm tra log rồi"}
+{"raw": "dong nghiep nho gui file truocw gio hop", "expected": "đồng nghiệp nhớ gửi file trước giờ họp"}
+{"raw": "dong nghiep muosn dat ban toi nay", "expected": "đồng nghiệp muốn đặt bàn tối nay"}
+{"raw": "dong nghiep gui duogn dan cho khach nhe", "expected": "đồng nghiệp gửi đường dẫn cho khách nhé"}
+{"raw": "dong nghiep can quyenf truy cap repo", "expected": "đồng nghiệp cần quyền truy cập repo"}
+{"raw": "dong nghiep xem giusp loi ket noi nay", "expected": "đồng nghiệp xem giúp lỗi kết nối này"}
+{"raw": "dong nghiep dang chuanr bi ban demo", "expected": "đồng nghiệp đang chuẩn bị bản demo"}

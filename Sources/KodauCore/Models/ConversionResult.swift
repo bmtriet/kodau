@@ -11,20 +11,34 @@ public struct WordAlternative: Codable, Equatable, Identifiable, Sendable {
     public let selected: String
     /// Ranked alternative candidates (including English/ASCII option if plausible).
     public let candidates: [String]
+    public let originalTyped: String?
 
     public init(
         id: UUID = UUID(),
         wordIndex: Int,
         baseWord: String,
         selected: String,
-        candidates: [String]
+        candidates: [String],
+        originalTyped: String? = nil
     ) {
         self.id = id
         self.wordIndex = wordIndex
         self.baseWord = baseWord
         self.selected = selected
         self.candidates = candidates
+        self.originalTyped = originalTyped
     }
+}
+
+public struct TypoFix: Codable, Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case transposition, insertion, deletion, substitution, inputMethod
+    }
+
+    public let wordIndex: Int
+    public let typed: String
+    public let corrected: String
+    public let kind: Kind
 }
 
 /// Output of converting a typed text segment (word or clause).
@@ -46,6 +60,9 @@ public struct ConversionResult: Codable, Equatable, Sendable {
     /// Token usage & cost metadata when served by Gemini API (nil for offline local conversions).
     public let tokenUsage: TokenUsage?
 
+    private let recordedTypoFixes: [TypoFix]?
+    public var typoFixes: [TypoFix] { recordedTypoFixes ?? [] }
+
     public var didChange: Bool {
         originalText != convertedText
     }
@@ -58,7 +75,8 @@ public struct ConversionResult: Codable, Equatable, Sendable {
         vietnameseRatio: Double = 0,
         alternatives: [WordAlternative] = [],
         latencyMs: Double = 0,
-        tokenUsage: TokenUsage? = nil
+        tokenUsage: TokenUsage? = nil,
+        typoFixes: [TypoFix] = []
     ) {
         self.originalText = originalText
         self.convertedText = convertedText
@@ -68,6 +86,7 @@ public struct ConversionResult: Codable, Equatable, Sendable {
         self.alternatives = alternatives
         self.latencyMs = latencyMs
         self.tokenUsage = tokenUsage
+        self.recordedTypoFixes = typoFixes.isEmpty ? nil : typoFixes
     }
 }
 

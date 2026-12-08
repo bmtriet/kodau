@@ -20,6 +20,20 @@ final class SmartComposerTests {
         }
     }
 
+    @Test func escapeRejectsTyposBeforeCommittingRaw() {
+        let composer = makeComposer(AppConfig(brainStrategy: .offlineOnly, triggerMode: .punctuationOrPause))
+        type("toi dnag", into: composer)
+        let convert = composer.handleKey(ComposerKey(keyCode: 49, characters: " ", modifiers: [.option]))
+        #expect(candidate(in: convert.actions)?.candidates.prefix(2).elementsEqual(["đang", "dnag"]) == true)
+        #expect(!flashRanges(in: convert.actions).isEmpty)
+        #expect(!composer.markedTypoRanges.isEmpty)
+        let escape = ComposerKey(keyCode: 53, characters: "", modifiers: [.option])
+        let rejected = composer.handleKey(escape)
+        #expect(composer.markedText == "tôi dnag")
+        #expect(correctionEvents(in: rejected.actions).map(\.action) == [.typoRejected])
+        #expect(commits(in: composer.handleKey(escape).actions) == ["toi dnag"])
+    }
+
     // MARK: - Helpers
 
     private func makeComposer(

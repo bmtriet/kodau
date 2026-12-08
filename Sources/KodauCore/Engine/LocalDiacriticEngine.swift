@@ -151,7 +151,64 @@ public final class LocalDiacriticEngine: Sendable {
     }
 
     /// Converts a word or clause completely offline in <1ms.
-    public func convert(_ input: String, precedingContext: String = "") -> ConversionResult {
+    public func convert(
+        _ input: String, precedingContext: String = "", correctionLevel: CorrectionLevel = .typos,
+        protectedWords: [String] = [], typoMargin: Double = 0.85
+    ) -> ConversionResult {
+        let protected = Set(protectedWords.map(TypoCorrector.base))
+        let segments = TextSegmenter.segment(input)
+        let words = segments.filter(\.isWord).map(\.raw)
+        let knownEnglish = words.filter { SeedLexicon.englishWords.contains($0.lowercased()) }
+        let english = knownEnglish.count * 2 > words.count
+        let hasVietnameseEvidence = words.contains {
+            SeedLexicon.vietnameseUnigrams[TypoCorrector.base($0)] != nil
+                && !SeedLexicon.englishWords.contains($0.lowercased())
+        } || !precedingContext.isEmpty || words.count == 1
+
+        var edits: [Int: (String, TypoFix.Kind)] = [:]
+        if correctionLevel != .diacriticsOnly, english || hasVietnameseEvidence {
+            let corrector = TypoCorrector(store: store, margin: typoMargin)
+            for index in words.indices {
+                edits[index] = corrector.correction(
+                    for: words[index],
+                    previous: index > 0 ? words[index - 1] : TextSegmenter.wordTokens(from: precedingContext).last,
+                    next: index + 1 < words.count ? words[index + 1] : nil,
+                    english: english, protected: protected
+                )
+            }
+        }
+        let working = segments.map { edits[$0.wordIndex]?.0 ?? $0.raw }.joined()
+        let restored = decode(working, precedingContext: precedingContext, typoIndices: Set(edits.keys))
+        guard !edits.isEmpty || !protected.isEmpty else { return restored }
+        let surfaces = TextSegmenter.wordTokens(from: restored.convertedText)
+        guard surfaces.count == words.count else { return decode(input, precedingContext: precedingContext) }
+        let output = segments.map { segment in
+            guard segment.isWord, !protected.contains(TypoCorrector.base(segment.raw)) else { return segment.raw }
+            return surfaces[segment.wordIndex]
+        }.joined()
+        let fixes = edits.keys.sorted().compactMap { index -> TypoFix? in
+            guard let edit = edits[index] else { return nil }
+            return TypoFix(wordIndex: index, typed: words[index], corrected: surfaces[index], kind: edit.1)
+        }
+        var alternatives = restored.alternatives.filter {
+            edits[$0.wordIndex] == nil && !protected.contains(TypoCorrector.base(words[$0.wordIndex]))
+        }
+        for fix in fixes {
+            let candidates = restored.alternatives.first { $0.wordIndex == fix.wordIndex }?.candidates ?? []
+            alternatives.append(WordAlternative(
+                wordIndex: fix.wordIndex, baseWord: TypoCorrector.base(fix.corrected), selected: fix.corrected,
+                candidates: [fix.corrected, fix.typed] + candidates.filter { $0 != fix.corrected && $0 != fix.typed },
+                originalTyped: fix.typed
+            ))
+        }
+        return ConversionResult(
+            originalText: input, convertedText: output, confidence: restored.confidence,
+            source: restored.source, vietnameseRatio: restored.vietnameseRatio,
+            alternatives: alternatives, latencyMs: restored.latencyMs, typoFixes: fixes
+        )
+    }
+
+    private func decode(_ input: String, precedingContext: String, typoIndices: Set<Int> = []) -> ConversionResult {
         let startTime = CFAbsoluteTimeGetCurrent()
         let elapsedMs: () -> Double = { (CFAbsoluteTimeGetCurrent() - startTime) * 1000.0 }
 
@@ -221,7 +278,8 @@ public final class LocalDiacriticEngine: Sendable {
         let decodeOutput = decodeWithViterbi(
             tokenInfos: tokenInfos,
             contextPrev2: contextWords.prev2,
-            contextPrev1: contextWords.prev1 ?? LearningStore.sentenceStartToken
+            contextPrev1: contextWords.prev1 ?? LearningStore.sentenceStartToken,
+            typoIndices: typoIndices
         )
 
         // 4. Reconstruct output preserving exact whitespace, punctuation, and user casing
@@ -802,7 +860,8 @@ public final class LocalDiacriticEngine: Sendable {
     private func decodeWithViterbi(
         tokenInfos: [TokenInfo],
         contextPrev2: String?,
-        contextPrev1: String?
+        contextPrev1: String?,
+        typoIndices: Set<Int>
     ) -> DecodeOutput {
         var beam: [BeamState] = [
             BeamState(prev2: contextPrev2, prev1: contextPrev1, score: 0.0, path: [], diagnostics: [])
@@ -913,6 +972,13 @@ public final class LocalDiacriticEngine: Sendable {
                 ]
             }
 
+            let typoNextSurfaces: [WeightedCandidate]
+            if typoIndices.contains(tokenIndex), let nextBase {
+                typoNextSurfaces = SeedLexicon.vietnameseUnigrams[nextBase] ?? []
+            } else {
+                typoNextSurfaces = []
+            }
+
             // Expand beam states
             var nextStates: [BeamState] = []
             nextStates.reserveCapacity(beam.count * baseCandidates.count)
@@ -954,6 +1020,14 @@ public final class LocalDiacriticEngine: Sendable {
                                 if hit.userVerified { hadVerified = true }
                             }
                         }
+                    }
+
+                    let typoContextWeight = typoNextSurfaces.map {
+                        (SeedLexicon.vietnameseBigrams[cand.surface + " " + $0.surface] ?? 0) * $0.weight
+                    }.max() ?? 0
+                    if typoContextWeight > 0 {
+                        stepScore += 1.5 * log1p(typoContextWeight)
+                        hadContext = true
                     }
 
                     // Personal learned right-context (next word)

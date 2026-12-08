@@ -358,6 +358,9 @@ public final class SmartComposer {
 
             // Option + Escape: revert the Gemini changes in place, or the whole composing clause to raw ASCII.
             if keyCode == 53 && !rawClause.isEmpty {
+                if !activeTypoFixes.isEmpty {
+                    return ComposerResult(handled: true, actions: pending + revertTypoFixes())
+                }
                 if !pendingGeminiChanges.isEmpty {
                     return ComposerResult(handled: true, actions: pending + revertGeminiChanges())
                 }
@@ -592,7 +595,9 @@ public final class SmartComposer {
             // completed by this Space is the user's current focus, so it is never flashed.
             let justTypedIndex = wordCount(in: rawClause) - 1
             let changed = changedWordIndices(previous: previousDisplayed, new: displayedClause)
-                .filter { $0 != justTypedIndex }
+                .filter { index in
+                    index != justTypedIndex || activeTypoFixes.contains { $0.wordIndex == index }
+                }
             let flashedRanges = utf16Ranges(ofWordsAt: changed, in: displayedClause)
             if !flashedRanges.isEmpty {
                 actions.append(.flashChangedRanges(flashedRanges))
@@ -639,6 +644,7 @@ public final class SmartComposer {
                 expandedState = nil
 
                 var actions: [ComposerAction] = [.cancelRefinement]
+                let previous = displayedClause
                 freezeAlreadyConvertedWords()
                 let localRes = runLocalConversionPreservingLocks(raw: rawClause)
                 displayedClause = applyLockedWords(to: localRes.convertedText)
@@ -648,6 +654,8 @@ public final class SmartComposer {
                 focusedWordIndex = realAlternatives(in: localRes).last?.wordIndex
                 synthesizedFocusAlternative = nil
                 actions.append(.setMarked(displayedClause))
+                let flashes = newTypoRanges(previous: previous)
+                if !flashes.isEmpty { actions.append(.flashChangedRanges(flashes)) }
 
                 if let focused = focusedAlternative,
                    let candidate = candidatePresentation(for: focused, showsImmediately: true) {
@@ -876,8 +884,11 @@ public final class SmartComposer {
             chosen = alt.candidates[index]
         }
 
+        let fix = activeTypoFixes.first { $0.wordIndex == alt.wordIndex }
         let updated = coordinator.applyUserCorrection(
-            rawClause: rawClause,
+            rawClause: fix != nil && chosen != fix?.typed
+                ? replacingWord(at: alt.wordIndex, with: TypoCorrector.base(chosen), in: rawClause)
+                : rawClause,
             currentConverted: displayedClause,
             wordIndex: alt.wordIndex,
             chosenWord: chosen
@@ -886,8 +897,16 @@ public final class SmartComposer {
         let previousSurface = displayedWords.indices.contains(alt.wordIndex)
             ? displayedWords[alt.wordIndex]
             : alt.selected
+        let action: CorrectionAction
+        if let fix {
+            let accepted = chosen != fix.typed
+            coordinator.store.recordTypoChoice(typed: fix.typed, corrected: fix.corrected, accepted: accepted)
+            action = accepted ? .typoAccepted : .typoRejected
+        } else {
+            action = .candidatePick
+        }
         var logged = correctionActions(
-            action: .candidatePick,
+            action: action,
             rawClause: rawClause,
             localOutput: displayedClause,
             finalOutput: updated,
@@ -938,7 +957,47 @@ public final class SmartComposer {
     /// Reverts the composing clause to the raw ASCII text and teaches the store — same as `⌥Esc`.
     public func revertToRaw() -> [ComposerAction] {
         guard !rawClause.isEmpty else { return [] }
-        return revertAndCommitRawASCII()
+        return activeTypoFixes.isEmpty ? revertAndCommitRawASCII() : revertTypoFixes()
+    }
+
+    private var activeTypoFixes: [TypoFix] {
+        let words = TextSegmenter.wordTokens(from: displayedClause)
+        return (lastResult?.typoFixes ?? []).filter {
+            lockedWords[$0.wordIndex] == nil && words.indices.contains($0.wordIndex)
+                && TypoCorrector.base(words[$0.wordIndex]) == TypoCorrector.base($0.corrected)
+        }
+    }
+
+    public var markedTypoRanges: [NSRange] {
+        utf16Ranges(ofWordsAt: activeTypoFixes.map(\.wordIndex), in: displayedClause)
+    }
+
+    private func newTypoRanges(previous: String) -> [NSRange] {
+        let changed = Set(changedWordIndices(previous: previous, new: displayedClause))
+        return utf16Ranges(ofWordsAt: activeTypoFixes.map(\.wordIndex).filter(changed.contains), in: displayedClause)
+    }
+
+    private func revertTypoFixes() -> [ComposerAction] {
+        var actions: [ComposerAction] = [.cancelRefinement, .hideCandidates]
+        let fixes = activeTypoFixes
+        let rejectedIndices = Set(fixes.map(\.wordIndex))
+        pendingGeminiChanges.removeAll { rejectedIndices.contains($0.wordIndex) }
+        for fix in fixes {
+            let previous = displayedClause
+            displayedClause = replacingWord(at: fix.wordIndex, with: fix.typed, in: displayedClause)
+            lockedWords[fix.wordIndex] = fix.typed
+            stableWords[fix.wordIndex] = nil
+            coordinator.store.recordTypoChoice(typed: fix.typed, corrected: fix.corrected, accepted: false)
+            actions += correctionActions(action: .typoRejected, rawClause: rawClause,
+                                         localOutput: previous, finalOutput: displayedClause,
+                                         wordIndex: fix.wordIndex, wrongSurface: fix.corrected, rightSurface: fix.typed)
+        }
+        clauseVersion &+= 1
+        focusedWordIndex = nil
+        synthesizedFocusAlternative = nil
+        expandedState = nil
+        actions.append(.setMarked(displayedClause))
+        return actions
     }
 
     private func revertAndCommitRawASCII() -> [ComposerAction] {
@@ -992,6 +1051,7 @@ public final class SmartComposer {
         let versionSnapshot = clauseVersion
 
         freezeAlreadyConvertedWords()
+        let previous = displayedClause
         let localRes = runLocalConversionPreservingLocks(raw: rawClause)
         displayedClause = applyLockedWords(to: localRes.convertedText)
         convertedWordCount = wordCount(in: rawClause)
@@ -1000,6 +1060,8 @@ public final class SmartComposer {
         focusedWordIndex = realAlternatives(in: localRes).last?.wordIndex
         synthesizedFocusAlternative = nil
         actions.append(.setMarked(displayedClause))
+        let flashes = newTypoRanges(previous: previous)
+        if !flashes.isEmpty { actions.append(.flashChangedRanges(flashes)) }
         if let focused = focusedAlternative,
            let candidate = candidatePresentation(for: focused, showsImmediately: true) {
             actions.append(candidate)
@@ -1056,7 +1118,8 @@ public final class SmartComposer {
             source: baseResult.source,
             vietnameseRatio: baseResult.vietnameseRatio,
             alternatives: baseResult.alternatives,
-            latencyMs: baseResult.latencyMs
+            latencyMs: baseResult.latencyMs,
+            typoFixes: baseResult.typoFixes
         )
     }
 
@@ -1406,7 +1469,7 @@ public final class SmartComposer {
     private func realAlternatives(in result: ConversionResult?) -> [WordAlternative] {
         guard let result else { return [] }
         return result.alternatives
-            .filter { $0.candidates.count > 1 }
+            .filter { $0.candidates.count > 1 && ($0.originalTyped == nil || lockedWords[$0.wordIndex] == nil) }
             .sorted { $0.wordIndex < $1.wordIndex }
     }
 
@@ -1414,7 +1477,7 @@ public final class SmartComposer {
     /// no entry in the conversion result.
     private var focusedAlternative: WordAlternative? {
         guard let focusedWordIndex else { return nil }
-        if let match = lastResult?.alternatives.first(where: { $0.wordIndex == focusedWordIndex && $0.candidates.count > 1 }) {
+        if let match = realAlternatives(in: lastResult).first(where: { $0.wordIndex == focusedWordIndex }) {
             return match
         }
         if let synthesizedFocusAlternative, synthesizedFocusAlternative.wordIndex == focusedWordIndex {
@@ -1449,7 +1512,8 @@ public final class SmartComposer {
                     wordIndex: alternative.wordIndex,
                     baseWord: alternative.baseWord,
                     selected: alternative.selected,
-                    candidates: pageCandidates
+                    candidates: pageCandidates,
+                    originalTyped: alternative.originalTyped
                 ),
                 focusedRange: range,
                 geminiChanges: geminiChanges,

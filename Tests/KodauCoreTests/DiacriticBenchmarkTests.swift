@@ -42,7 +42,9 @@ struct DiacriticBenchmarkTests {
             return
         }
 
-        let report = try DiacriticBenchmark.run(directory: Self.corpusDirectory)
+        let coreURL = Self.corpusDirectory.appendingPathComponent("core.jsonl")
+        let report = try DiacriticBenchmark.evaluate(DiacriticBenchmark.loadCorpus(at: coreURL), name: "core.jsonl")
+        #expect(report.falseCorrections == 0)
         let floor = baseline.wordAccuracy - Self.tolerancePercentagePoints / 100.0
 
         // Print the score so a failing run explains itself in CI output.

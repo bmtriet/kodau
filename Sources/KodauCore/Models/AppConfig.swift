@@ -27,6 +27,18 @@ public enum GeminiTiming: String, Codable, CaseIterable, Identifiable, Sendable 
     }
 }
 
+public enum CorrectionLevel: String, Codable, CaseIterable, Identifiable, Sendable {
+    case diacriticsOnly, typos, aggressive
+    public var id: Self { self }
+    public var displayName: String {
+        switch self {
+        case .diacriticsOnly: "Chỉ thêm dấu"
+        case .typos: "Thêm dấu và sửa lỗi gõ rõ ràng"
+        case .aggressive: "Sửa mạnh tay (có thể dùng Gemini)"
+        }
+    }
+}
+
 /// Persistent user configuration for Kodau.
 public struct AppConfig: Codable, Equatable, Sendable {
     public var typingMode: TypingMode
@@ -71,9 +83,12 @@ public struct AppConfig: Codable, Equatable, Sendable {
     /// Legacy typing path: Kodau.app intercepts every keystroke with a CGEventTap (needs Accessibility) and edits
     /// text with synthetic Backspaces. Off by default — the native KodauIM input source is the primary path.
     public var legacyEventTapEnabled: Bool
-    /// Let Gemini also fix clear spelling mistakes (Vietnamese & English), word-for-word within a small edit
-    /// distance. Off by default: Kodau then only adds diacritics and never changes the user's letters.
-    public var fixTyposEnabled: Bool
+    public var correctionLevel: CorrectionLevel
+    public var protectedWords: [String]
+    public var fixTyposEnabled: Bool {
+        get { correctionLevel == .aggressive }
+        set { correctionLevel = newValue ? .aggressive : .typos }
+    }
     /// Keep Kodau.app's own menu bar item (KD/VNI/EN) even when KodauIM is set up. Off by default: macOS already
     /// shows the Kodau input source and its menu (modes, Gemini, dashboard), so a second icon is redundant.
     public var alwaysShowMenuBarIcon: Bool
@@ -124,6 +139,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         minGeminiIntervalSeconds: Double = 1.0,
         legacyEventTapEnabled: Bool = false,
         fixTyposEnabled: Bool = false,
+        correctionLevel: CorrectionLevel? = nil,
+        protectedWords: [String] = [],
         alwaysShowMenuBarIcon: Bool = false,
         correctionLogEnabled: Bool = true,
         debugLogging: Bool = false,
@@ -152,7 +169,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.dailyGeminiBudgetVND = dailyGeminiBudgetVND
         self.minGeminiIntervalSeconds = minGeminiIntervalSeconds
         self.legacyEventTapEnabled = legacyEventTapEnabled
-        self.fixTyposEnabled = fixTyposEnabled
+        self.correctionLevel = correctionLevel ?? (fixTyposEnabled ? .aggressive : .typos)
+        self.protectedWords = protectedWords
         self.alwaysShowMenuBarIcon = alwaysShowMenuBarIcon
         self.correctionLogEnabled = correctionLogEnabled
         self.debugLogging = debugLogging
@@ -168,6 +186,10 @@ public struct AppConfig: Codable, Equatable, Sendable {
         } else {
             typingMode = lastVietnameseTypingMode.isVietnamese ? lastVietnameseTypingMode : .smart
         }
+    }
+
+    private enum LegacyCodingKeys: String, CodingKey {
+        case fixTyposEnabled
     }
 
     public init(from decoder: Decoder) throws {
@@ -196,7 +218,11 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.dailyGeminiBudgetVND = try c.decodeIfPresent(Double.self, forKey: .dailyGeminiBudgetVND) ?? defaults.dailyGeminiBudgetVND
         self.minGeminiIntervalSeconds = try c.decodeIfPresent(Double.self, forKey: .minGeminiIntervalSeconds) ?? defaults.minGeminiIntervalSeconds
         self.legacyEventTapEnabled = try c.decodeIfPresent(Bool.self, forKey: .legacyEventTapEnabled) ?? defaults.legacyEventTapEnabled
-        self.fixTyposEnabled = try c.decodeIfPresent(Bool.self, forKey: .fixTyposEnabled) ?? defaults.fixTyposEnabled
+        let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
+            .decodeIfPresent(Bool.self, forKey: .fixTyposEnabled)
+        self.correctionLevel = try c.decodeIfPresent(CorrectionLevel.self, forKey: .correctionLevel)
+            ?? (legacy == true ? .aggressive : .typos)
+        self.protectedWords = try c.decodeIfPresent([String].self, forKey: .protectedWords) ?? []
         self.alwaysShowMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .alwaysShowMenuBarIcon) ?? defaults.alwaysShowMenuBarIcon
         self.correctionLogEnabled = try c.decodeIfPresent(Bool.self, forKey: .correctionLogEnabled) ?? defaults.correctionLogEnabled
         self.debugLogging = try c.decodeIfPresent(Bool.self, forKey: .debugLogging) ?? defaults.debugLogging
