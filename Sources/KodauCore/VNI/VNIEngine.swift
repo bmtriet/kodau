@@ -124,6 +124,10 @@ public final class VNIEngine: Sendable {
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"
     ]
 
+    private static let telexTones: [Character: Tone] = [
+        "s": .acute, "f": .grave, "r": .hook, "x": .tilde, "j": .dot
+    ]
+
     // MARK: - Static Diacritic Utilities
 
     /// Strips all Vietnamese diacritics and đ/Đ -> d/D, returning ASCII string preserving case.
@@ -324,6 +328,57 @@ public final class VNIEngine: Sendable {
         }
     }
 
+    /// Telex uses the same vowel and tone rules as VNI, with letter keys as modifiers.
+    public func processTelexKey(currentWord: String, key: Character) -> VNIKeyResult {
+        let word = currentWord.precomposedStringWithCanonicalMapping
+        let chars = Array(word)
+        guard let first = chars.first, isEligibleVNIBuffer(chars) else {
+            return passthrough(word, key: key)
+        }
+        guard key.isASCII, let lower = key.lowercased().first else {
+            return processNonDigitKey(normalizedOld: word, key: key, completesHorn: false)
+        }
+
+        if lower == "d", first == "d" || first == "D" || first == "đ" || first == "Đ" {
+            return applyStroke(chars: chars, normalizedOld: word, key: key)
+        }
+
+        if let parts = parseSyllable(chars) {
+            if let tone = Self.telexTones[lower] {
+                return applyTone(tone, key: key, chars: chars, parts: parts, normalizedOld: word)
+            }
+            switch lower {
+            case "a", "e", "o":
+                let result = applyCircumflex(chars: chars, parts: parts, normalizedOld: word, key: key, base: lower)
+                if result.didTransform { return result }
+            case "w":
+                let vowels = chars[parts.vowelStart..<parts.vowelEnd].compactMap { Self.vowelTables.charToInfo[$0] }
+                // `aw` and `oaw` shape a; `uw`, `ow` and `uow` apply horns.
+                let hasHornTarget = vowels.contains { $0.base == "o" || $0.base == "u" }
+                let prefersBreve = vowels.last?.base == "a" && vowels.first?.base != "u"
+                if prefersBreve || !hasHornTarget {
+                    return applyBreve(chars: chars, parts: parts, normalizedOld: word, key: key)
+                }
+                return applyHorn(chars: chars, parts: parts, normalizedOld: word, key: key)
+            case "z":
+                return applyToneRemoval(chars: chars, parts: parts, normalizedOld: word, key: key)
+            default:
+                break
+            }
+        }
+
+        // Honor both `uow` and `uwow`: leave the second horn to the explicit `w` in Telex.
+        return processNonDigitKey(normalizedOld: word, key: key, completesHorn: false)
+    }
+
+    public func convertTelexWord(_ word: String) -> (converted: String, didConvert: Bool) {
+        guard !Self.containsVietnameseDiacritics(word) else { return (word, false) }
+        let converted = word.reduce(into: "") { current, key in
+            current = processTelexKey(currentWord: current, key: key).newWord
+        }
+        return (converted, converted != word)
+    }
+
     // MARK: - Whole-Word VNI Conversion
 
     /// Converts an entire VNI-encoded token (e.g. "tie6ng1", "nguoi72", "d9uoc75", "Vie6t5") in one shot.
@@ -439,7 +494,7 @@ public final class VNIEngine: Sendable {
 
     // MARK: - Non-Digit Continuation (Tone Repositioning & `ư` + `o` -> `ươ`)
 
-    private func processNonDigitKey(normalizedOld: String, key: Character) -> VNIKeyResult {
+    private func processNonDigitKey(normalizedOld: String, key: Character, completesHorn: Bool = true) -> VNIKeyResult {
         guard !normalizedOld.isEmpty, isVietnameseLetter(key) else {
             return passthrough(normalizedOld, key: key)
         }
@@ -459,7 +514,7 @@ public final class VNIEngine: Sendable {
         var modified = false
 
         // Auto-complete `ư` + `o` -> `ươ` if user typed horn on `u` before `o`.
-        if parts.vowelEnd - parts.vowelStart >= 2 {
+        if completesHorn && parts.vowelEnd - parts.vowelStart >= 2 {
             for idx in parts.vowelStart..<(parts.vowelEnd - 1) {
                 if let uInfo = Self.vowelTables.charToInfo[nextChars[idx]],
                    let oInfo = Self.vowelTables.charToInfo[nextChars[idx + 1]],
@@ -498,15 +553,15 @@ public final class VNIEngine: Sendable {
 
     // MARK: - VNI Transformations
 
-    private func applyStroke(chars: [Character], normalizedOld: String) -> VNIKeyResult {
+    private func applyStroke(chars: [Character], normalizedOld: String, key: Character = "9") -> VNIKeyResult {
         guard let first = chars.first else {
-            return passthrough(normalizedOld, key: "9")
+            return passthrough(normalizedOld, key: key)
         }
 
         // Allow leading d/D/đ/Đ alone, or as valid onset of a syllable/prefix.
         if chars.count > 1 && parseSyllable(chars) == nil {
             // Also check if buffer is just consonants? Only `d` can be onset with no other consonant attached.
-            return passthrough(normalizedOld, key: "9")
+            return passthrough(normalizedOld, key: key)
         }
 
         var updated = chars
@@ -520,24 +575,26 @@ public final class VNIEngine: Sendable {
         case "đ":
             // Double-tap undo
             updated[0] = "d"
-            updated.append("9")
+            updated.append(key)
             return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
         case "Đ":
             // Double-tap undo
             updated[0] = "D"
-            updated.append("9")
+            updated.append(key)
             return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
         default:
-            return passthrough(normalizedOld, key: "9")
+            return passthrough(normalizedOld, key: key)
         }
     }
 
-    private func applyCircumflex(chars: [Character], parts: SyllableParts, normalizedOld: String) -> VNIKeyResult {
+    private func applyCircumflex(
+        chars: [Character], parts: SyllableParts, normalizedOld: String, key: Character = "6", base: Character? = nil
+    ) -> VNIKeyResult {
         // Find target vowel among a, e, o in the vowel nucleus.
         var targetIndex: Int?
         for idx in parts.vowelStart..<parts.vowelEnd {
             if let info = Self.vowelTables.charToInfo[chars[idx]],
-               info.base == "a" || info.base == "e" || info.base == "o" {
+               base.map({ info.base == $0 }) ?? (info.base == "a" || info.base == "e" || info.base == "o") {
                 // Prefer one that already has circumflex (for undo), otherwise last eligible vowel.
                 if info.shape == .circumflex {
                     targetIndex = idx
@@ -548,7 +605,7 @@ public final class VNIEngine: Sendable {
         }
 
         guard let idx = targetIndex, let info = Self.vowelTables.charToInfo[chars[idx]] else {
-            return passthrough(normalizedOld, key: "6")
+            return passthrough(normalizedOld, key: key)
         }
 
         var updated = chars
@@ -558,20 +615,20 @@ public final class VNIEngine: Sendable {
             if let ch = Self.vowelTables.infoToChar[reverted] {
                 updated[idx] = ch
             }
-            updated.append("6")
+            updated.append(key)
             return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
         }
 
         let nextInfo = VowelInfo(base: info.base, shape: .circumflex, tone: info.tone, isUpper: info.isUpper)
         guard let nextChar = Self.vowelTables.infoToChar[nextInfo] else {
-            return passthrough(normalizedOld, key: "6")
+            return passthrough(normalizedOld, key: key)
         }
         updated[idx] = nextChar
         repositionExistingToneIfNeeded(chars: &updated, parts: parts)
         return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
     }
 
-    private func applyBreve(chars: [Character], parts: SyllableParts, normalizedOld: String) -> VNIKeyResult {
+    private func applyBreve(chars: [Character], parts: SyllableParts, normalizedOld: String, key: Character = "8") -> VNIKeyResult {
         var targetIndex: Int?
         for idx in parts.vowelStart..<parts.vowelEnd {
             if let info = Self.vowelTables.charToInfo[chars[idx]], info.base == "a" {
@@ -581,7 +638,7 @@ public final class VNIEngine: Sendable {
         }
 
         guard let idx = targetIndex, let info = Self.vowelTables.charToInfo[chars[idx]] else {
-            return passthrough(normalizedOld, key: "8")
+            return passthrough(normalizedOld, key: key)
         }
 
         var updated = chars
@@ -591,20 +648,20 @@ public final class VNIEngine: Sendable {
             if let ch = Self.vowelTables.infoToChar[reverted] {
                 updated[idx] = ch
             }
-            updated.append("8")
+            updated.append(key)
             return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
         }
 
         let nextInfo = VowelInfo(base: "a", shape: .breve, tone: info.tone, isUpper: info.isUpper)
         guard let nextChar = Self.vowelTables.infoToChar[nextInfo] else {
-            return passthrough(normalizedOld, key: "8")
+            return passthrough(normalizedOld, key: key)
         }
         updated[idx] = nextChar
         repositionExistingToneIfNeeded(chars: &updated, parts: parts)
         return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
     }
 
-    private func applyHorn(chars: [Character], parts: SyllableParts, normalizedOld: String) -> VNIKeyResult {
+    private func applyHorn(chars: [Character], parts: SyllableParts, normalizedOld: String, key: Character = "7") -> VNIKeyResult {
         // Case A: Compound `uo` -> `ươ` (automatically horns both `u` and `o`).
         if parts.vowelEnd - parts.vowelStart >= 2 {
             for idx in parts.vowelStart..<(parts.vowelEnd - 1) {
@@ -620,7 +677,7 @@ public final class VNIEngine: Sendable {
                            let chO = Self.vowelTables.infoToChar[revO] {
                             updated[idx] = chU
                             updated[idx + 1] = chO
-                            updated.append("7")
+                            updated.append(key)
                             return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
                         }
                     } else {
@@ -656,7 +713,7 @@ public final class VNIEngine: Sendable {
         }
 
         guard let idx = targetIndex, let info = Self.vowelTables.charToInfo[chars[idx]] else {
-            return passthrough(normalizedOld, key: "7")
+            return passthrough(normalizedOld, key: key)
         }
 
         var updated = chars
@@ -666,20 +723,22 @@ public final class VNIEngine: Sendable {
             if let ch = Self.vowelTables.infoToChar[reverted] {
                 updated[idx] = ch
             }
-            updated.append("7")
+            updated.append(key)
             return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
         }
 
         let nextInfo = VowelInfo(base: info.base, shape: .horn, tone: info.tone, isUpper: info.isUpper)
         guard let nextChar = Self.vowelTables.infoToChar[nextInfo] else {
-            return passthrough(normalizedOld, key: "7")
+            return passthrough(normalizedOld, key: key)
         }
         updated[idx] = nextChar
         repositionExistingToneIfNeeded(chars: &updated, parts: parts)
         return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
     }
 
-    private func applyToneRemoval(chars: [Character], parts: SyllableParts, normalizedOld: String) -> VNIKeyResult {
+    private func applyToneRemoval(
+        chars: [Character], parts: SyllableParts, normalizedOld: String, key: Character = "0"
+    ) -> VNIKeyResult {
         var updated = chars
         var removed = false
         for idx in parts.vowelStart..<parts.vowelEnd {
@@ -692,7 +751,7 @@ public final class VNIEngine: Sendable {
             }
         }
         guard removed else {
-            return passthrough(normalizedOld, key: "0")
+            return passthrough(normalizedOld, key: key)
         }
         return diffResult(oldWord: normalizedOld, newWord: String(updated), didTransform: true)
     }
@@ -892,7 +951,8 @@ public final class VNIEngine: Sendable {
             }
         }
 
-        let onset = String(chars[0..<onsetEnd]).lowercased()
+        // A tone typed on `gi` before its next vowel arrives belongs to that vowel.
+        let onset = stripDiacritics(String(chars[0..<onsetEnd])).lowercased()
         guard Self.validOnsets.contains(onset) else { return nil }
 
         // Contiguous vowel nucleus.

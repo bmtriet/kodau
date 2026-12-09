@@ -76,7 +76,7 @@ final class KodauIMController: IMKInputController {
 
     private var hasActiveBuffer: Bool { composer.hasActiveBuffer }
 
-    /// Detects a bare Ctrl+Shift tap (no other key in between) to cycle Smart → VNI → English.
+    /// Detects a bare Ctrl+Shift tap (no other key in between) to cycle typing modes.
     private var modifierTap = ModifierTapTracker()
 
     // MARK: - Lifecycle
@@ -144,7 +144,7 @@ final class KodauIMController: IMKInputController {
         clearFlash()
         cancelIdleConversion()
 
-        if handleCorrectionToastHotkey(event) {
+        if runtime.config.isInputEnabled && handleCorrectionToastHotkey(event) {
             return true
         }
 
@@ -186,7 +186,7 @@ final class KodauIMController: IMKInputController {
         return modifiers
     }
 
-    /// A bare Ctrl+Shift press+release (nothing in between) cycles Smart → VNI → English. Modifier events are
+    /// A bare Ctrl+Shift press+release (nothing in between) cycles typing modes. Modifier events are
     /// never consumed, so apps still receive them and `⌃⇧<key>` shortcuts keep working (a key-down cancels).
     private func handleModifierFlags(_ event: NSEvent, client sender: Any!) -> Bool {
         guard runtime.config.modeSwitchShortcutsEnabled else {
@@ -233,12 +233,8 @@ final class KodauIMController: IMKInputController {
                 hideCandidatePopup()
 
             case .cycleTypingMode:
-                runtime.updateConfig { cfg in
-                    if cfg.typingMode.isVietnamese {
-                        cfg.lastVietnameseTypingMode = cfg.typingMode
-                    }
-                    cfg.typingMode = cfg.typingMode.next
-                }
+                runtime.updateConfig { $0.selectTypingMode($0.typingMode.next) }
+                stopLearningIfInputDisabled()
                 showModeHUD(runtime.config.typingMode.hudName, near: sender)
 
             case .toggleTriggerMode:
@@ -680,7 +676,7 @@ final class KodauIMController: IMKInputController {
         let menu = NSMenu(title: "Kodau")
 
         let header = NSMenuItem(
-            title: "Kodau — \(config.typingMode.displayName)",
+            title: config.isInputEnabled ? config.typingMode.displayName : "Bộ gõ Kodau đang tắt",
             action: nil,
             keyEquivalent: ""
         )
@@ -698,13 +694,21 @@ final class KodauIMController: IMKInputController {
         menu.addItem(.separator())
 
         let shortcutsHint = NSMenuItem(
-            title: "⌃⇧ hoặc ⌃⇧Space: Thông minh → VNI → Anh · ⌃⇧M Xoay kiểu thêm dấu",
+            title: "⌃⇧Space đổi chế độ gõ · ⌃⇧M đổi cách thêm dấu",
             action: nil,
             keyEquivalent: ""
         )
         shortcutsHint.isEnabled = false
         menu.addItem(shortcutsHint)
         menu.addItem(.separator())
+
+        let toggleInputItem = NSMenuItem(
+            title: config.isInputEnabled ? "Tắt bộ gõ" : "Bật bộ gõ",
+            action: #selector(toggleInput(_:)),
+            keyEquivalent: ""
+        )
+        toggleInputItem.target = self
+        menu.addItem(toggleInputItem)
 
         // Typing mode items
         for mode in TypingMode.allCases {
@@ -795,7 +799,23 @@ final class KodauIMController: IMKInputController {
     @objc private func selectTypingMode(_ sender: Any?) {
         guard let raw = Self.menuItem(from: sender)?.representedObject as? String,
               let mode = TypingMode(rawValue: raw) else { return }
-        runtime.updateConfig { $0.typingMode = mode }
+        runtime.updateConfig { $0.selectTypingMode(mode) }
+        stopLearningIfInputDisabled()
+    }
+
+    @objc private func toggleInput(_ sender: Any?) {
+        runtime.updateConfig { $0.toggleVietnameseEnglish() }
+        stopLearningIfInputDisabled()
+    }
+
+    private func stopLearningIfInputDisabled() {
+        guard !runtime.config.isInputEnabled else { return }
+        discardEditSession()
+        refinementTask?.cancel()
+        refinementTask = nil
+        cancelIdleConversion()
+        hideCandidatePopup()
+        MainActor.assumeIsolated { CorrectionToastController.shared.dismiss() }
     }
 
     @objc private func selectTriggerMode(_ sender: Any?) {
@@ -846,7 +866,7 @@ extension KodauIMController {
 
     fileprivate func beginEditTracking(event: NSEvent, client sender: Any!) {
         let config = runtime.config
-        guard config.learnFromEditsEnabled, config.typingMode != .english else {
+        guard config.learnFromEditsEnabled, config.isInputEnabled else {
             discardEditSession()
             return
         }
@@ -930,7 +950,7 @@ extension KodauIMController {
     fileprivate func finalizeEditSession(client sender: Any!) {
         guard let session = editSession else { return }
         discardEditSession()
-        guard session.typed, runtime.config.learnFromEditsEnabled else { return }
+        guard session.typed, runtime.config.learnFromEditsEnabled, runtime.config.isInputEnabled else { return }
         guard let client = (sender as? IMKTextInput) ?? (activeClientObject as? IMKTextInput) else { return }
 
         let edited = readWord(client: client, around: session.lastLocation)

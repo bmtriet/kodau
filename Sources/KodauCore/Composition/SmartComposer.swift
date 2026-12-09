@@ -167,7 +167,7 @@ public struct ComposerResult: Equatable, Sendable {
     }
 }
 
-/// Pure composing engine for Smart (không dấu + English + inline VNI) and dedicated VNI typing.
+/// Pure composing engine for Smart (không dấu + English + inline VNI) and dedicated VNI and Telex typing.
 ///
 /// Owns every piece of composing state that used to live in `KodauIMController`, with no AppKit / Carbon /
 /// InputMethodKit dependency. The input method adapter turns `NSEvent`s into `ComposerKey`s, applies the
@@ -184,7 +184,8 @@ public final class SmartComposer {
     private var displayedClause: String = ""
     /// What Gemini produced for the current clause, when it changed anything.
     private var lastGeminiOutput: String?
-    private var vniWordBuffer: String = ""
+    private var composingMode: TypingMode
+    private var manualWordBuffer: String = ""
     private var lockedWords: [Int: String] = [:]
     /// Soft "khoá dần": words that already had ≥2 words after them when the clause re-converted keep the
     /// surface they were showing. Gemini may still override them; `⌥1..5`, `⌥E` and inline VNI clear or
@@ -262,13 +263,14 @@ public final class SmartComposer {
 
     public init(coordinator: SmartCoordinator) {
         self.coordinator = coordinator
+        self.composingMode = coordinator.config.typingMode
     }
 
     private var config: AppConfig { coordinator.config }
 
-    /// True when there is an active composing buffer (Smart clause or VNI word).
+    /// True when there is an active composing buffer (Smart clause or VNI/Telex word).
     public var hasActiveBuffer: Bool {
-        !rawClause.isEmpty || !vniWordBuffer.isEmpty
+        !rawClause.isEmpty || !manualWordBuffer.isEmpty
     }
 
     /// The text currently shown as marked (underlined) composing text.
@@ -277,13 +279,13 @@ public final class SmartComposer {
             // While retyping, the marked text previews the clause with the edit buffer in the word's place.
             return replacingWord(at: wordIndex, with: editBuffer, in: displayedClause)
         }
-        return vniWordBuffer.isEmpty ? displayedClause : vniWordBuffer
+        return manualWordBuffer.isEmpty ? displayedClause : manualWordBuffer
     }
 
     // MARK: - Main Entry Point
 
     /// A bare Ctrl+Shift tap (detected by the adapter from `flagsChanged`): commit the clause, then advance the
-    /// typing mode Smart → VNI → English, same as Ctrl+Shift+Space.
+    /// typing mode Smart → VNI → Telex → English, same as Ctrl+Shift+Space.
     public func cycleTypingModeFromModifierTap() -> [ComposerAction] {
         var actions = commitAllActions()
         actions.append(.cycleTypingMode)
@@ -292,6 +294,8 @@ public final class SmartComposer {
 
     /// Processes one key-down event and returns whether the adapter must consume it.
     public func handleKey(_ key: ComposerKey) -> ComposerResult {
+        var pending: [ComposerAction] = config.typingMode == composingMode ? [] : commitAllActions()
+
         // The inline retype sub-state (`⌥E`) owns every key until it confirms or cancels.
         if editWordIndex != nil {
             return handleEditKey(key)
@@ -299,7 +303,6 @@ public final class SmartComposer {
 
         let flags = key.modifiers
         let keyCode = key.keyCode
-        var pending: [ComposerAction] = []
 
         // Typing over the word `⌥←/⌥→` just highlighted replaces it: start the inline retype with this letter.
         let overwrite = overwriteArmed
@@ -313,8 +316,10 @@ public final class SmartComposer {
         }
 
         // Global mode cycle shortcut: Ctrl + Shift + Space
-        if keyCode == 49 && flags.contains(.control) && flags.contains(.shift) && !flags.contains(.command) {
-            var actions = commitAllActions()
+        if keyCode == 49 && flags.contains(.control) && flags.contains(.shift)
+            && !flags.contains(.command) && !flags.contains(.option) {
+            guard !key.isRepeat else { return ComposerResult(handled: true, actions: pending) }
+            var actions = pending + commitAllActions()
             actions.append(.cycleTypingMode)
             return ComposerResult(handled: true, actions: actions)
         }
@@ -322,22 +327,22 @@ public final class SmartComposer {
         // Toggle automatic ↔ manual diacritic triggering: Ctrl + Shift + M (config-gated).
         if keyCode == 46 && flags.contains(.control) && flags.contains(.shift)
             && !flags.contains(.command) && !flags.contains(.option) {
-            guard config.modeSwitchShortcutsEnabled else {
-                return ComposerResult(handled: false, actions: commitAllActions())
+            guard config.modeSwitchShortcutsEnabled, config.isInputEnabled else {
+                return ComposerResult(handled: false, actions: pending + commitAllActions())
             }
-            var actions = commitAllActions()
+            var actions = pending + commitAllActions()
             actions.append(.toggleTriggerMode)
             return ComposerResult(handled: true, actions: actions)
         }
 
         // Option + Space / Option + 1...5 / Option + Escape
         if flags.contains(.option) && !flags.contains(.command) && !flags.contains(.control) {
-            // Option + Space: force conversion of the current VNI word or Smart clause. Holding the key must not
+            // Option + Space: force conversion of the current manual word or Smart clause. Holding the key must not
             // re-run the conversion (and its Gemini call) on every auto-repeat.
             if keyCode == 49 && !flags.contains(.shift) && config.typingMode != .english {
-                guard !key.isRepeat else { return ComposerResult(handled: true) }
-                if config.typingMode == .vni {
-                    if triggerManualVNIConversion(into: &pending) {
+                guard !key.isRepeat else { return ComposerResult(handled: true, actions: pending) }
+                if config.typingMode.isManualVietnamese {
+                    if triggerManualWordConversion(into: &pending) {
                         return ComposerResult(handled: true, actions: pending)
                     }
                 } else if !rawClause.isEmpty {
@@ -402,8 +407,8 @@ public final class SmartComposer {
             if !rawClause.isEmpty {
                 return ComposerResult(handled: true, actions: pending + revertAndCommitRawASCII())
             }
-            if !vniWordBuffer.isEmpty {
-                let raw = VNIEngine.stripDiacritics(vniWordBuffer)
+            if !manualWordBuffer.isEmpty {
+                let raw = VNIEngine.stripDiacritics(manualWordBuffer)
                 var actions: [ComposerAction] = [.commit(raw)]
                 resetBuffers(into: &actions)
                 return ComposerResult(handled: true, actions: pending + actions)
@@ -441,8 +446,8 @@ public final class SmartComposer {
         }
 
         switch config.typingMode {
-        case .vni:
-            return prepend(pending, handleVNICharacter(ch))
+        case .vni, .telex:
+            return prepend(pending, handleManualCharacter(ch))
         case .smart:
             return prepend(pending, handleSmartCharacter(ch))
         case .english:
@@ -454,21 +459,24 @@ public final class SmartComposer {
         ComposerResult(handled: result.handled, actions: pending + result.actions)
     }
 
-    // MARK: - Dedicated VNI Mode
+    // MARK: - VNI and Telex
 
-    private func handleVNICharacter(_ ch: Character) -> ComposerResult {
+    private func handleManualCharacter(_ ch: Character) -> ComposerResult {
         if ch.isLetter || ch.isNumber {
-            let result = coordinator.vniEngine.processKey(currentWord: vniWordBuffer, key: ch)
-            // Every keystroke that changes the VNI buffer invalidates any in-flight refinement (e.g. the one
-            // scheduled by `triggerManualVNIConversion`), otherwise a stale result could overwrite newer input.
+            let engine = coordinator.vniEngine
+            let result = composingMode == .telex
+                ? engine.processTelexKey(currentWord: manualWordBuffer, key: ch)
+                : engine.processKey(currentWord: manualWordBuffer, key: ch)
+            // Every keystroke that changes the word buffer invalidates any in-flight refinement (e.g. the one
+            // scheduled by `triggerManualWordConversion`), otherwise a stale result could overwrite newer input.
             clauseVersion &+= 1
-            vniWordBuffer = result.newWord
-            return ComposerResult(handled: true, actions: [.setMarked(vniWordBuffer)])
+            manualWordBuffer = result.newWord
+            return ComposerResult(handled: true, actions: [.setMarked(manualWordBuffer)])
         }
 
-        // Delimiter (space or punctuation): commit VNI word + delimiter
-        if !vniWordBuffer.isEmpty {
-            let finalized = vniWordBuffer
+        // Delimiter (space or punctuation): commit word + delimiter
+        if !manualWordBuffer.isEmpty {
+            let finalized = manualWordBuffer
             var actions: [ComposerAction] = [.commit(finalized + String(ch))]
             coordinator.learnFromVNIWord(finalized, precedingContext: recentCommittedContext)
             appendToRecentContext(finalized)
@@ -479,13 +487,11 @@ public final class SmartComposer {
         return ComposerResult(handled: false)
     }
 
-    /// `Option + Space` in VNI mode. VNI inserts each character straight into the app, so only the word still
-    /// being composed can be rewritten safely. Words already committed on this line are left untouched.
-    /// Returns `false` when there is nothing to restore so the key falls through to the normal VNI path.
-    private func triggerManualVNIConversion(into actions: inout [ComposerAction]) -> Bool {
+    /// `Option + Space` in VNI or Telex restores diacritics on the current word.
+    private func triggerManualWordConversion(into actions: inout [ComposerAction]) -> Bool {
         actions.append(.cancelRefinement)
 
-        let wordOnScreen = vniWordBuffer
+        let wordOnScreen = manualWordBuffer
         let asciiWord = VNIEngine.stripDiacritics(wordOnScreen)
         guard !wordOnScreen.isEmpty, !asciiWord.isEmpty,
               !VNIEngine.containsVietnameseDiacritics(wordOnScreen) else {
@@ -503,7 +509,7 @@ public final class SmartComposer {
         let restoredWord = localRes.convertedText
         guard restoredWord != wordOnScreen else { return false }
 
-        vniWordBuffer = restoredWord
+        manualWordBuffer = restoredWord
         lastResult = localRes
         manualConvertedVersion = versionSnapshot
         actions.append(.setMarked(restoredWord))
@@ -518,7 +524,7 @@ public final class SmartComposer {
                 force: true
             )))
         } else {
-            // The restored word is learned when the VNI word is committed, so only telemetry here.
+            // The restored word is learned when it is committed, so only telemetry here.
             coordinator.store.recordConversionEvent(source: localRes.source)
             actions.append(.statsChanged)
         }
@@ -814,14 +820,14 @@ public final class SmartComposer {
     // MARK: - Backspace & Candidate Picking
 
     private func handleBackspace(mode: TypingMode) -> ComposerResult {
-        if mode == .vni {
-            guard !vniWordBuffer.isEmpty else { return ComposerResult(handled: false) }
+        if mode.isManualVietnamese {
+            guard !manualWordBuffer.isEmpty else { return ComposerResult(handled: false) }
             clauseVersion &+= 1
-            vniWordBuffer.removeLast()
-            if vniWordBuffer.isEmpty {
+            manualWordBuffer.removeLast()
+            if manualWordBuffer.isEmpty {
                 return ComposerResult(handled: true, actions: [.clearMarked])
             }
-            return ComposerResult(handled: true, actions: [.setMarked(vniWordBuffer)])
+            return ComposerResult(handled: true, actions: [.setMarked(manualWordBuffer)])
         }
 
         guard !rawClause.isEmpty else { return ComposerResult(handled: false) }
@@ -949,6 +955,7 @@ public final class SmartComposer {
     }
 
     public func selectCandidate(_ surface: String) -> [ComposerAction] {
+        guard config.typingMode == .smart else { return [] }
         overwriteArmed = false
         guard let alt = focusedAlternative ?? realAlternatives(in: lastResult).last else { return [] }
 
@@ -969,6 +976,7 @@ public final class SmartComposer {
     /// The popup's undo button: reverts only the pending Gemini changes when there are any, otherwise falls back
     /// to the whole-clause `⌥Esc` behaviour.
     public func undoCandidatePopup() -> [ComposerAction] {
+        guard config.typingMode == .smart else { return [] }
         if !pendingGeminiChanges.isEmpty {
             return revertGeminiChanges()
         }
@@ -1119,7 +1127,7 @@ public final class SmartComposer {
     /// `punctuationOrPause` idle timer fired: convert the current clause the same way `⌥Space` would, but only if
     /// the timer still refers to the live clause version and there is raw text left to convert.
     public func handleIdle(version: UInt64) -> [ComposerAction] {
-        guard version == clauseVersion, hasUnconvertedClauseText else { return [] }
+        guard config.typingMode == composingMode, version == clauseVersion, hasUnconvertedClauseText else { return [] }
         return triggerManualConversion()
     }
 
@@ -1193,6 +1201,7 @@ public final class SmartComposer {
     /// Results whose `version` no longer matches `clauseVersion` are discarded. The adapter is responsible for
     /// emitting `.statsChanged` after the conversion itself (the old controller notified before this guard).
     public func applyRefinement(_ result: ConversionResult, for request: RefinementRequest) -> [ComposerAction] {
+        guard config.typingMode == composingMode else { return [] }
         guard request.version == clauseVersion else {
             KodauLog.geminiEvent("discarded stale refinement (v\(request.version) != v\(clauseVersion))")
             return []
@@ -1201,12 +1210,12 @@ public final class SmartComposer {
             "applied refinement v\(request.version) source=\(result.source.rawValue) latency=\(String(format: "%.0f", result.latencyMs))ms"
         )
 
-        // VNI mode rewrites the word still on screen; Smart mode rewrites the whole marked clause.
-        if request.force && !vniWordBuffer.isEmpty {
-            vniWordBuffer = result.convertedText
+        // VNI and Telex rewrite the word still on screen; Smart mode rewrites the whole marked clause.
+        if request.force && !manualWordBuffer.isEmpty {
+            manualWordBuffer = result.convertedText
             lastResult = result
             geminiRefinedVersion = request.version
-            return [.setMarked(vniWordBuffer)]
+            return [.setMarked(manualWordBuffer)]
         }
 
         let trailingSpacesCount = request.raw.reversed().prefix(while: { $0 == " " }).count
@@ -1366,10 +1375,12 @@ public final class SmartComposer {
     }
 
     private func commitAllActions() -> [ComposerAction] {
+        let modeChanged = composingMode != config.typingMode
+        composingMode = config.typingMode
         var actions: [ComposerAction] = flushPendingInlineVNI() + [.cancelRefinement]
 
-        if !vniWordBuffer.isEmpty {
-            let word = vniWordBuffer
+        if !manualWordBuffer.isEmpty {
+            let word = manualWordBuffer
             actions.append(.commit(word))
             coordinator.learnFromVNIWord(word, precedingContext: recentCommittedContext)
             appendToRecentContext(word)
@@ -1378,6 +1389,14 @@ public final class SmartComposer {
         }
 
         if !rawClause.isEmpty {
+            if modeChanged {
+                let text = displayedClause.isEmpty ? rawClause : displayedClause
+                actions.append(.commit(text))
+                appendToRecentContext(text)
+                resetBuffers(into: &actions)
+                return actions
+            }
+
             let cfg = config
             let rawSnapshot = rawClause
             let ctxSnapshot = recentCommittedContext
@@ -1455,7 +1474,7 @@ public final class SmartComposer {
         rawClause = ""
         displayedClause = ""
         lastGeminiOutput = nil
-        vniWordBuffer = ""
+        manualWordBuffer = ""
         lockedWords = [:]
         stableWords = [:]
         stabilityReleaseFloor = nil
@@ -1669,7 +1688,8 @@ public final class SmartComposer {
 
     /// The popup's “Thêm…” chip: same effect as `⌥6`.
     public func expandFocusedCandidates() -> [ComposerAction] {
-        toggleExpandedCandidates() ?? []
+        guard config.typingMode == .smart else { return [] }
+        return toggleExpandedCandidates() ?? []
     }
 
     // MARK: - Inline Word Retype ("Gõ từ khác", ⌥E)
@@ -1698,7 +1718,8 @@ public final class SmartComposer {
 
     /// The popup's “Gõ từ khác” chip: same effect as `⌥E`.
     public func editFocusedWord() -> [ComposerAction] {
-        beginEditingFocusedWord() ?? []
+        guard config.typingMode == .smart else { return [] }
+        return beginEditingFocusedWord() ?? []
     }
 
     private func alternativeForEditing(at wordIndex: Int) -> WordAlternative? {

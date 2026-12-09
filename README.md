@@ -22,9 +22,10 @@
    - Gõ không dấu tiếng Việt (`hom nay toi di lam va review PR cho team`) → tự phục hồi thành `hôm nay tôi đi làm và review PR cho team`.
    - Gõ tiếng Anh hoàn chỉnh (`I want to ship this macOS app today`) → tự nhận diện tiếng Anh và giữ nguyên 100%.
    - **VNI ghi đè tức thì (Inline VNI Override)**: Ngay trong chế độ Không dấu, nếu gặp từ khó bạn vẫn có thể gõ VNI (`tie6ng1`, `ban5`, `d9uoc75`) → chuyển dấu ngay và dạy lại não cục bộ với độ ưu tiên cao nhất.
-2. **Chế độ VNI chuẩn**
+2. **Chế độ VNI và Telex**
    - Đầy đủ dấu thanh (`1` sắc, `2` huyền, `3` hỏi, `4` ngã, `5` nặng, `0` xóa dấu), mũ/móc/trăng/đ (`6`, `7` tự ghép `uo7`→`ươ`, `8`, `9`), nhấn đúp để hoàn tác (`a11`→`a1`), đặt dấu kiểu mới/cũ (`hòa`/`hoà`).
-   - Mọi từ gõ bằng VNI cũng tự động huấn luyện cho não Không dấu offline!
+   - Telex dùng `s/f/r/x/j` cho dấu thanh, `aa/ee/oo/aw/ow/uw/dd` cho chữ có dấu và `z` để bỏ dấu thanh. Ví dụ `tieengs Vieetj` → `tiếng Việt`.
+   - Kodau có thể học từ vựng khi bạn gõ bằng VNI hoặc Telex để dùng trong chế độ Thông minh.
 3. **Lộ trình tự học hướng tới 100% Offline**
    - Sử dụng **Gemini (`gemini-3.5-flash-lite` mặc định**, hỗ trợ chọn `gemini-2.5-flash-lite`, `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-1.5-flash` hoặc tên model tùy chỉnh) làm bộ não hỗ trợ giai đoạn đầu.
    - Tự động lưu Unigram, Bigram, Trigram, Cụm câu (Phrase Memory) và mọi lần bạn chỉnh sửa vào SQLite cục bộ (`~/Library/Application Support/Kodau/kodau_brain.sqlite`).
@@ -52,9 +53,11 @@ Kodau không lưu luật kiểu "`ban` luôn là `bạn`". Mỗi lần học, n�
 
 ## Phím tắt toàn hệ thống
 
-- `Ctrl + Shift + Space`: Chuyển nhanh chế độ `Thông minh (KD) → VNI → Tiếng Anh (EN)`
+- `Ctrl + Shift + Space` đổi chế độ theo vòng `Thông minh (KD) → VNI → Telex → Tiếng Anh (EN)`.
 - `Option + 1 ... 5`: Chọn nhanh phương án dấu khác trên thanh gợi ý (Candidate HUD) và dạy cho AI
 - `Option + Esc`: Hoàn tác lần chuyển dấu gần nhất (giữ nguyên chữ gốc/tiếng Anh và dạy cho AI)
+
+Dùng **Bật bộ gõ** hoặc **Tắt bộ gõ** trong menu Kodau hoặc **Cài đặt → Gõ phím**. Bật lại sẽ khôi phục chế độ tiếng Việt gần nhất. Đổi nhãn của mục Kodau riêng trong **Cài đặt → Bộ gõ hệ thống → Chữ trên thanh menu**.
 
 ## Build & Chạy ứng dụng
 
@@ -70,7 +73,7 @@ Checklist chạy thử trên máy thật: [docs/TEST_CHECKLIST.md](docs/TEST_CHE
 ## Bật bộ gõ Kodau (đường gõ chính)
 
 1. `make install` để cài bộ gõ **KodauIM** vào `~/Library/Input Methods`.
-2. **System Settings → Keyboard → Input Sources → Edit… → + → Tiếng Việt → "Kodau (Smart Vi/En)" → Add**.
+2. **System Settings → Keyboard → Input Sources → Edit… → + → Tiếng Việt → "Kodau" → Add**.
 3. Chọn Kodau trên menu nguồn nhập liệu (hoặc bấm **"Chọn Kodau ngay"** trên Dashboard).
    Không cần quyền Trợ năng; macOS tự tắt bộ gõ trong ô mật khẩu.
 4. Lần đầu mở `Kodau.app` (Dashboard), dán Gemini API Key và bấm **Kiểm tra kết nối**.

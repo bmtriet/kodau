@@ -171,6 +171,65 @@ final class ModeSwitchShortcutTests {
 
     // MARK: - Config Persistence
 
+    @Test("Telex participates in the mode cycle and resumes after switching off")
+    func telexModeCycleAndToggle() throws {
+        #expect(TypingMode.vni.next == .telex)
+        #expect(TypingMode.telex.next == .english)
+        var config = AppConfig()
+        config.selectTypingMode(.telex)
+        config.toggleVietnameseEnglish()
+        #expect(!config.isInputEnabled)
+        config = try JSONDecoder().decode(AppConfig.self, from: JSONEncoder().encode(config))
+        config.toggleVietnameseEnglish()
+        #expect(config.isInputEnabled)
+        #expect(config.typingMode == .telex)
+    }
+
+    @Test("Telex composes text and turning it off commits the current word before passing through")
+    func telexCompositionAndPassThrough() {
+        var config = AppConfig(typingMode: .telex, brainStrategy: .offlineOnly)
+        let coordinator = SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
+        let composer = SmartComposer(coordinator: coordinator)
+
+        for ch in "Tieengs" { #expect(composer.handleKey(key(ch)).handled) }
+        #expect(composer.markedText == "Tiếng")
+        #expect(commits(in: composer.handleKey(key(" ")).actions) == ["Tiếng "])
+        for ch in "Vieetj" { _ = composer.handleKey(key(ch)) }
+        let backspace = composer.handleKey(ComposerKey(keyCode: 51, characters: nil))
+        #expect(backspace.handled)
+        #expect(composer.markedText == "Việ")
+        _ = composer.handleKey(key("t"))
+
+        config.toggleVietnameseEnglish()
+        coordinator.updateConfig(config)
+        let passthrough = composer.handleKey(key("s"))
+        #expect(!passthrough.handled)
+        #expect(commits(in: passthrough.actions) == ["Việt"])
+        #expect(!composer.hasActiveBuffer)
+        #expect(!composer.handleKey(ComposerKey(keyCode: 49, characters: " ", modifiers: [.option])).handled)
+        #expect(coordinator.convertSync("tieengs").convertedText == "tieengs")
+
+        config.toggleVietnameseEnglish()
+        coordinator.updateConfig(config)
+        #expect(coordinator.convertSync("Tieengs Vieetj!").convertedText == "Tiếng Việt!")
+        for ch in "chaof" { _ = composer.handleKey(key(ch)) }
+        #expect(composer.markedText == "chào")
+    }
+
+    @Test("A mode change preserves displayed Smart text instead of converting it with the new mode")
+    func modeChangeFinalizesVisibleSmartText() {
+        var config = AppConfig(brainStrategy: .offlineOnly, triggerMode: .manual)
+        let coordinator = SmartCoordinator(store: store, config: config, geminiClient: GeminiClient())
+        let composer = SmartComposer(coordinator: coordinator)
+        for ch in "tôi đi" { _ = composer.handleKey(key(ch)) }
+
+        config.selectTypingMode(.telex)
+        coordinator.updateConfig(config)
+        let result = composer.handleKey(key("c"))
+        #expect(commits(in: result.actions) == ["tôi đi"])
+        #expect(composer.markedText == "c")
+    }
+
     @Test("Toggling to English remembers the Vietnamese mode and restores it")
     func toggleRemembersVietnameseMode() {
         var config = AppConfig(typingMode: .vni, brainStrategy: .offlineOnly)
@@ -209,11 +268,12 @@ final class ModeSwitchShortcutTests {
         #expect(decoded.typingMode == .vni)
         #expect(decoded.lastVietnameseTypingMode == .smart)
         #expect(decoded.modeSwitchShortcutsEnabled == true)
+        #expect(decoded.menuBarTitle.isEmpty)
     }
 
     @Test("The new config fields round-trip through JSON")
     func newFieldsRoundTrip() throws {
-        var config = AppConfig(typingMode: .english)
+        var config = AppConfig(typingMode: .english, menuBarTitle: "  KĐ\n🇻🇳123456  ")
         config.lastVietnameseTypingMode = .vni
         config.modeSwitchShortcutsEnabled = false
 
@@ -223,6 +283,7 @@ final class ModeSwitchShortcutTests {
         #expect(decoded == config)
         #expect(decoded.lastVietnameseTypingMode == .vni)
         #expect(decoded.modeSwitchShortcutsEnabled == false)
+        #expect(decoded.menuBarTitle == "KĐ 🇻🇳1234")
     }
 
     @Test("Ctrl+Shift+M cycles automatic → punctuationOrPause → manual → automatic")

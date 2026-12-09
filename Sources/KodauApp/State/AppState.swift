@@ -171,8 +171,7 @@ public final class AppState: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 if self.config.typingMode != newMode {
-                    self.config.typingMode = newMode
-                    self.saveConfig()
+                    self.setMode(newMode)
                 }
             }
         }
@@ -253,7 +252,12 @@ public final class AppState: ObservableObject {
     }
 
     public func setMode(_ mode: TypingMode) {
-        config.typingMode = mode
+        config.selectTypingMode(mode)
+        saveConfig()
+    }
+
+    public func toggleInputEnabled() {
+        config.toggleVietnameseEnglish()
         saveConfig()
     }
 
@@ -312,7 +316,7 @@ public final class AppState: ObservableObject {
             case .active:
                 inputSourceErrorMessage = nil
             case .installedNotEnabled:
-                inputSourceErrorMessage = "Kodau chưa được thêm vào Input Sources. Mở Input Sources để thêm Kodau (Smart Vi/En)."
+                inputSourceErrorMessage = "Kodau chưa được thêm vào Input Sources. Mở Input Sources để thêm Kodau."
             default:
                 inputSourceErrorMessage = "macOS chưa cho phép chuyển nguồn nhập lúc này (ví dụ khi đang ở ô mật khẩu). Hãy thử lại hoặc chọn Kodau từ menu nguồn nhập trên thanh menu."
             }
@@ -413,7 +417,7 @@ public final class AppState: ObservableObject {
         if isSecureInputActive {
             return "🔒"
         }
-        return config.typingMode.shortBadge
+        return config.menuBarTitle.isEmpty ? config.typingMode.shortBadge : config.menuBarTitle
     }
 
     public var maskedAPIKeyDisplay: String {

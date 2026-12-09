@@ -10,6 +10,7 @@ public struct PlaygroundView: View {
     private enum PlaygroundMode: CaseIterable, Identifiable {
         case smart
         case vni
+        case telex
 
         var id: Self { self }
 
@@ -17,6 +18,15 @@ public struct PlaygroundView: View {
             switch self {
             case .smart: return "Thông minh"
             case .vni: return "VNI"
+            case .telex: return "Telex"
+            }
+        }
+
+        var placeholder: String {
+            switch self {
+            case .smart: "hom nay toi hop team ve ke hoach moi"
+            case .vni: "ho6m nay to6i ho5p team ve62 ke61 hoa5ch mo71i"
+            case .telex: "hoom nay tooi hopj team veef kees hoachj mowis"
             }
         }
     }
@@ -76,7 +86,7 @@ public struct PlaygroundView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 180)
+                .frame(width: 240)
                 .onChange(of: playgroundMode) { _, _ in
                     selectedWordIndex = nil
                     if !trimmedInput.isEmpty {
@@ -108,9 +118,7 @@ public struct PlaygroundView: View {
                     }
 
                 if inputText.isEmpty {
-                    Text(playgroundMode == .smart
-                         ? "hom nay toi hop team ve ke hoach moi"
-                         : "hom6 nay toi6 hop5 team ve6 ke61 hoach5")
+                    Text(playgroundMode.placeholder)
                         .font(.system(size: 15))
                         .foregroundStyle(.tertiary)
                         .padding(.horizontal, Space.sm + 2)
@@ -469,13 +477,14 @@ public struct PlaygroundView: View {
             return
         }
 
-        if playgroundMode == .vni {
+        if playgroundMode != .smart {
             let start = Date()
             let tokens = trimmed.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
             var convertedTokens: [String] = []
             var context = ""
+            let engine = appState.coordinator.vniEngine
             for token in tokens {
-                let (conv, _) = appState.coordinator.vniEngine.convertWord(token)
+                let (conv, _) = playgroundMode == .telex ? engine.convertTelexWord(token) : engine.convertWord(token)
                 convertedTokens.append(conv)
                 if !conv.isEmpty {
                     appState.coordinator.learnFromVNIWord(conv, precedingContext: context)
@@ -483,24 +492,24 @@ public struct PlaygroundView: View {
                 }
             }
             let elapsed = Date().timeIntervalSince(start) * 1000.0
-            let vniResult = ConversionResult(
+            let result = ConversionResult(
                 originalText: trimmed,
                 convertedText: convertedTokens.joined(separator: " "),
                 confidence: 1.0,
-                source: .vniOverride,
+                source: playgroundMode == .telex ? .telexOverride : .vniOverride,
                 vietnameseRatio: 1.0,
                 alternatives: [],
                 latencyMs: elapsed
             )
-            result = vniResult
-            appState.lastConversion = vniResult
+            self.result = result
+            appState.lastConversion = result
             appState.refreshStats()
             return
         }
 
         // Smart Mode
         if !allowCloud || appState.config.brainStrategy == .offlineOnly || !appState.config.hasAPIKey {
-            let local = appState.coordinator.convertSync(trimmed, precedingContext: "")
+            let local = appState.coordinator.convertSync(trimmed, precedingContext: "", forceSmartEngine: true)
             result = local
             appState.lastConversion = local
             appState.refreshStats()
@@ -509,7 +518,7 @@ public struct PlaygroundView: View {
 
         isConverting = true
         Task {
-            let smart = await appState.coordinator.convertSmart(trimmed, precedingContext: "")
+            let smart = await appState.coordinator.convertSmart(trimmed, precedingContext: "", forceSmartEngine: true)
             await MainActor.run {
                 result = smart
                 isConverting = false

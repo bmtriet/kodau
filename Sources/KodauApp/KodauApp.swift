@@ -125,6 +125,8 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
             button.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
             if appState.isSecureInputActive {
                 button.toolTip = "Kodau đang tạm dừng để bảo vệ mật khẩu (\(appState.secureInputReason ?? "Secure Input"))"
+            } else if !appState.config.isInputEnabled {
+                button.toolTip = "Bộ gõ Kodau đang tắt"
             } else {
                 button.toolTip = "Kodau — \(appState.config.typingMode.displayName)"
             }
@@ -140,6 +142,8 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         let headerTitle: String
         if appState.isSecureInputActive {
             headerTitle = "🔒 Bảo vệ mật khẩu đang bật"
+        } else if !appState.config.isInputEnabled {
+            headerTitle = "Bộ gõ Kodau đang tắt"
         } else {
             headerTitle = "Kodau • \(appState.config.typingMode.shortBadge) (\(appState.config.brainStrategy.displayName))"
         }
@@ -166,6 +170,14 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         }
 
         menu.addItem(.separator())
+
+        let toggleInputItem = NSMenuItem(
+            title: appState.config.isInputEnabled ? "Tắt bộ gõ" : "Bật bộ gõ",
+            action: #selector(handleToggleInput),
+            keyEquivalent: ""
+        )
+        toggleInputItem.target = self
+        menu.addItem(toggleInputItem)
 
         // Mode Switcher
         let modeHeader = NSMenuItem(title: "Chế độ gõ (⌃⇧Space)", action: nil, keyEquivalent: "")
@@ -278,7 +290,7 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         switch appState.kodauIMStatus {
         case .active:
             let item = NSMenuItem(
-                title: "✓ Bộ gõ Kodau: Đang hoạt động",
+                title: "✓ Nguồn nhập Kodau đã được chọn",
                 action: nil,
                 keyEquivalent: ""
             )
@@ -323,6 +335,10 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         guard let raw = sender.representedObject as? String,
               let mode = TypingMode(rawValue: raw) else { return }
         appState.setMode(mode)
+    }
+
+    @objc private func handleToggleInput() {
+        appState.toggleInputEnabled()
     }
 
     @objc private func handleSelectTriggerMode(_ sender: NSMenuItem) {

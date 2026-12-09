@@ -32,7 +32,7 @@ Gõ trong **TextEdit** trước, sau đó lặp lại các mục quan trọng tr
 | C1 | Gõ `toi ban hang online`, sửa `bạn` → `bán` bằng ⌥1…5 | Lần gõ sau ra `tôi bán hàng online` | |
 | C2 | Sau C1, gõ `chao ban` | Vẫn là `chào bạn` (không bị thay toàn cục) | |
 
-## D. Bộ gõ KodauIM (Input Source "Kodau (Smart Vi/En)")
+## D. Bộ gõ KodauIM (Input Source "Kodau")
 
 | # | Bước | Kỳ vọng | Kết quả |
 |---|------|---------|---------|

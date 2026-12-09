@@ -195,14 +195,14 @@ cat > "${IM_RESOURCES}/en.lproj/InfoPlist.strings" <<'STRINGS'
 "CFBundleName" = "Kodau";
 "CFBundleDisplayName" = "Kodau";
 "com.kodau.inputmethod.KodauIM" = "Kodau";
-"com.kodau.inputmethod.KodauIM.smart" = "Kodau (Smart Vi/En)";
+"com.kodau.inputmethod.KodauIM.smart" = "Kodau";
 STRINGS
 
 cat > "${IM_RESOURCES}/vi.lproj/InfoPlist.strings" <<'STRINGS'
 "CFBundleName" = "Kodau";
 "CFBundleDisplayName" = "Kodau";
 "com.kodau.inputmethod.KodauIM" = "Kodau";
-"com.kodau.inputmethod.KodauIM.smart" = "Kodau (Việt Không Dấu + Anh)";
+"com.kodau.inputmethod.KodauIM.smart" = "Kodau";
 STRINGS
 
 echo "==> Code signing ${IM_BUNDLE} (identity: ${SIGN_ARG})..."
@@ -254,5 +254,5 @@ echo "==> Rebuilding Kodau.app Dashboard (synced with KodauIM)..."
 echo ""
 echo "✅ Native macOS Input Method installed: ${IM_BUNDLE}"
 echo "   macOS requires you to add third-party input methods yourself (once):"
-echo "   System Settings -> Keyboard -> Text Input -> Input Sources: Edit... -> + -> Vietnamese -> 'Kodau (Smart Vi/En)' -> Add"
+echo "   System Settings -> Keyboard -> Text Input -> Input Sources: Edit... -> + -> Vietnamese -> 'Kodau' -> Add"
 echo "   If it is not listed yet, log out and log back in, then try again."

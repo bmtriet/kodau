@@ -7,6 +7,26 @@ struct VNIEngineTests {
 
     private let engine = VNIEngine(modernTonePlacement: true)
 
+    @Test("Telex shapes, tones, typing order, and literal input")
+    func telexTyping() {
+        let cases = [
+            ("aa", "â"), ("ee", "ê"), ("oo", "ô"), ("aw", "ă"), ("ow", "ơ"), ("uw", "ư"), ("dd", "đ"),
+            ("as", "á"), ("af", "à"), ("ar", "ả"), ("ax", "ã"), ("aj", "ạ"), ("afz", "a"),
+            ("Tieengs", "Tiếng"), ("VIEETJ", "VIỆT"), ("ddawng", "đăng"), ("ngoawts", "ngoắt"),
+            ("nguowif", "người"), ("nguwowif", "người"), ("dduwowcj", "được"), ("quyeenr", "quyển"),
+            ("gisa", "giá"), ("hoafn", "hoàn"), ("hoaf", "hòa"), ("cowsz", "cơ"),
+            ("ddD", "dD"), ("ass", "as"), ("aaa", "aa"), ("2026", "2026"), ("ban5", "ban5"),
+            ("Swift", "Swift"), ("café", "café")
+        ]
+        for (keys, expected) in cases {
+            #expect(engine.convertTelexWord(keys).converted == expected, "Unexpected Telex result for \(keys)")
+        }
+        #expect(VNIEngine(modernTonePlacement: false).convertTelexWord("hoaf").converted == "hoà")
+        let rewrite = engine.processTelexKey(currentWord: "tiêng", key: "s")
+        #expect(rewrite.backspacesNeeded == 3)
+        #expect(rewrite.textToInsert == "ếng")
+    }
+
     // MARK: - Tones (1..5, 0 remove)
 
     @Test("Basic VNI tones 1-5")

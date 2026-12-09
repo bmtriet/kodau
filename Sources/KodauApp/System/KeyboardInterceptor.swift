@@ -63,7 +63,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         ".", "!", "?"
     ]
 
-    private static let vniHardBoundaryPunctuation: Set<Character> = [
+    private static let wordModeBoundaryPunctuation: Set<Character> = [
         ".", ",", "!", "?", ";", ":", "(", ")", "[", "]", "{", "}", "\"", "'", "/", "\\", "-", "—", "\t"
     ]
 
@@ -82,9 +82,9 @@ public final class KeyboardInterceptor: @unchecked Sendable {
     private var lastSecureState: Bool = false
     private var lastSecureReason: String?
 
-    // VNI mode state
-    private var vniWordBuffer: String = ""
-    private var recentVNIContext: String = ""
+    // VNI and Telex word state
+    private var typedWordBuffer: String = ""
+    private var recentTypedWordContext: String = ""
 
     // Smart mode state
     private var rawClauseBuffer: String = ""
@@ -241,7 +241,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
 
     private func updateSecureState(isSecure: Bool, reason: String?) {
         if isSecure {
-            if !rawClauseBuffer.isEmpty || !vniWordBuffer.isEmpty || activeAlternative != nil {
+            if !rawClauseBuffer.isEmpty || !typedWordBuffer.isEmpty || activeAlternative != nil {
                 resetAllBuffers(clearContext: true)
             }
         }
@@ -274,7 +274,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
 
         // 2.5. If the native macOS Input Method (KodauIM) is currently active, let KodauIM handle everything!
         if SecureInputMonitor.isNativeKodauIMActive() {
-            if !rawClauseBuffer.isEmpty || !vniWordBuffer.isEmpty {
+            if !rawClauseBuffer.isEmpty || !typedWordBuffer.isEmpty {
                 resetAllBuffers(clearContext: false)
             }
             return Unmanaged.passUnretained(event)
@@ -325,8 +325,8 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         let unicodeStr = extractUnicodeString(from: event)
 
         switch config.typingMode {
-        case .vni:
-            return handleVNIModeKey(keyCode: keyCode, unicodeStr: unicodeStr, event: event)
+        case .vni, .telex:
+            return handleVietnameseWordKey(keyCode: keyCode, unicodeStr: unicodeStr, event: event)
         case .smart:
             return handleSmartModeKey(keyCode: keyCode, unicodeStr: unicodeStr, event: event)
         case .english:
@@ -344,7 +344,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         let hasShift = flags.contains(.maskShift)
         let hasOpt = flags.contains(.maskAlternate)
 
-        // Ctrl + Shift + Space -> Cycle TypingMode (Smart -> VNI -> English)
+        // Ctrl + Shift + Space -> Cycle TypingMode (Smart -> VNI -> Telex -> English)
         if keyCode == KeyCode.space && hasCtrl && hasShift && !hasCmd && !hasOpt {
             guard !isRepeat else { return true }
             let nextMode = config.typingMode.next
@@ -355,16 +355,16 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         }
 
         // Option + ... hotkeys (no Cmd/Ctrl/Shift)
-        if hasOpt && !hasCmd && !hasCtrl && !hasShift {
-            // Option + Space -> force conversion of the current clause in Smart AND VNI mode.
+        if hasOpt && !hasCmd && !hasCtrl && !hasShift && config.typingMode.isVietnamese {
+            // Option + Space -> force conversion of the current Smart clause or VNI/Telex word.
             // Holding the key must not re-run the conversion (and its Gemini call) on every auto-repeat.
-            if keyCode == KeyCode.space && config.typingMode != .english {
+            if keyCode == KeyCode.space {
                 guard !isRepeat else { return true }
                 if triggerManualConversion() {
                     return true
                 }
-                if config.typingMode == .vni {
-                    // Nothing to restore: pass the key on so the VNI path treats it as a word boundary.
+                if config.typingMode.isManualVietnamese {
+                    // Nothing to restore: pass the key on as a word boundary.
                     return nil
                 }
                 // Manual trigger mode consumes the key so the non-breaking space is never typed.
@@ -404,38 +404,46 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         }
     }
 
-    // MARK: - VNI Mode
+    // MARK: - VNI and Telex Modes
 
-    private func handleVNIModeKey(
+    private func handleVietnameseWordKey(
         keyCode: Int64,
         unicodeStr: String,
         event: CGEvent
     ) -> Unmanaged<CGEvent>? {
+        // The next character or boundary makes any pending Option+Space rewrite stale.
+        pendingSmartTask?.cancel()
+        pendingSmartTask = nil
+        bufferVersion &+= 1
+
         let isReturn = (keyCode == KeyCode.returnKey || keyCode == KeyCode.enterKey)
         let isSpace = (keyCode == KeyCode.space)
 
         if isReturn || isSpace {
-            finalizeVNIWord(clearContext: isReturn)
+            finalizeTypedWord(clearContext: isReturn)
             return Unmanaged.passUnretained(event)
         }
 
         guard let ch = unicodeStr.first, unicodeStr.count == 1 else {
-            finalizeVNIWord(clearContext: false)
+            finalizeTypedWord(clearContext: false)
             return Unmanaged.passUnretained(event)
         }
 
-        if Self.vniHardBoundaryPunctuation.contains(ch) || ch.isWhitespace {
-            finalizeVNIWord(clearContext: Self.sentenceEndingPunctuation.contains(ch))
+        if Self.wordModeBoundaryPunctuation.contains(ch) || ch.isWhitespace {
+            finalizeTypedWord(clearContext: Self.sentenceEndingPunctuation.contains(ch))
             return Unmanaged.passUnretained(event)
         }
 
         guard ch.isLetter || ch.isNumber else {
-            finalizeVNIWord(clearContext: false)
+            finalizeTypedWord(clearContext: false)
             return Unmanaged.passUnretained(event)
         }
 
-        let result = coordinator.vniEngine.processKey(currentWord: vniWordBuffer, key: ch)
-        vniWordBuffer = result.newWord
+        let engine = coordinator.vniEngine
+        let result = config.typingMode == .telex
+            ? engine.processTelexKey(currentWord: typedWordBuffer, key: ch)
+            : engine.processKey(currentWord: typedWordBuffer, key: ch)
+        typedWordBuffer = result.newWord
 
         if result.didTransform {
             injectBackspaces(result.backspacesNeeded)
@@ -446,16 +454,16 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         return Unmanaged.passUnretained(event)
     }
 
-    private func finalizeVNIWord(clearContext: Bool) {
-        if !vniWordBuffer.isEmpty && config.learnFromVNIMode {
-            let word = vniWordBuffer
-            coordinator.learnFromVNIWord(word, precedingContext: recentVNIContext)
-            appendToContext(&recentVNIContext, text: word)
+    private func finalizeTypedWord(clearContext: Bool) {
+        if !typedWordBuffer.isEmpty && config.learnFromVNIMode {
+            let word = typedWordBuffer
+            coordinator.learnFromVNIWord(word, precedingContext: recentTypedWordContext)
+            appendToContext(&recentTypedWordContext, text: word)
             onStatsDidChange?()
         }
-        vniWordBuffer = ""
+        typedWordBuffer = ""
         if clearContext {
-            recentVNIContext = ""
+            recentTypedWordContext = ""
         }
     }
 
@@ -749,27 +757,27 @@ public final class KeyboardInterceptor: @unchecked Sendable {
     private func triggerManualConversion() -> Bool {
         switch config.typingMode {
         case .smart: return triggerManualSmartConversion()
-        case .vni: return triggerManualVNIConversion()
+        case .vni, .telex: return triggerWordRestoration()
         case .english: return false
         }
     }
 
-    /// `Option + Space` in VNI mode. The VNI engine inserts characters straight into the app, so only the word
+    /// `Option + Space` in VNI or Telex mode. Characters go straight into the app, so only the word
     /// currently being typed can be rewritten safely; earlier words of the line are already committed.
-    /// Nothing happens when the word already carries diacritics — VNI restored it while typing.
+    /// A word that already carries diacritics is left as typed.
     @discardableResult
-    private func triggerManualVNIConversion() -> Bool {
+    private func triggerWordRestoration() -> Bool {
         pendingSmartTask?.cancel()
         pendingSmartTask = nil
 
-        let wordOnScreen = vniWordBuffer
+        let wordOnScreen = typedWordBuffer
         let asciiWord = VNIEngine.stripDiacritics(wordOnScreen)
         guard !wordOnScreen.isEmpty, !asciiWord.isEmpty,
               !VNIEngine.containsVietnameseDiacritics(wordOnScreen) else {
             return false
         }
 
-        let contextSnapshot = recentVNIContext
+        let contextSnapshot = recentTypedWordContext
         let syncResult = coordinator.convertSync(
             asciiWord,
             precedingContext: contextSnapshot,
@@ -781,7 +789,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         injectBackspaces(wordOnScreen.count)
         usleep(1200)
         injectUnicodeText(restoredWord)
-        vniWordBuffer = restoredWord
+        typedWordBuffer = restoredWord
         bufferVersion &+= 1
         let expectedVersion = bufferVersion
 
@@ -797,7 +805,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
                 forceSmartEngine: true
             )
         } else {
-            // The restored word is learned when `finalizeVNIWord` closes the word, so only telemetry here.
+            // The restored word is learned when `finalizeTypedWord` closes the word, so only telemetry here.
             coordinator.store.recordConversionEvent(source: syncResult.source)
             onStatsDidChange?()
         }
@@ -922,9 +930,9 @@ public final class KeyboardInterceptor: @unchecked Sendable {
                     return
                 }
 
-                // VNI mode tracks the word being typed in `vniWordBuffer`, not in the clause buffer.
+                // VNI and Telex track the active word in `typedWordBuffer`.
                 if forceSmartEngine {
-                    let currentOnScreen = self.vniWordBuffer
+                    let currentOnScreen = self.typedWordBuffer
                     let desiredOnScreen = smartResult.convertedText
                     if desiredOnScreen != currentOnScreen {
                         _ = self.applyMinimalDiffReplacement(
@@ -933,7 +941,7 @@ public final class KeyboardInterceptor: @unchecked Sendable {
                             trailingText: "",
                             postReturnAfter: false
                         )
-                        self.vniWordBuffer = desiredOnScreen
+                        self.typedWordBuffer = desiredOnScreen
                     }
                     self.onLastConversionChanged?(smartResult)
                     return
@@ -1126,8 +1134,8 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         bufferVersion &+= 1
         clearActiveCandidateHUD()
 
-        if !vniWordBuffer.isEmpty {
-            vniWordBuffer.removeLast()
+        if !typedWordBuffer.isEmpty {
+            typedWordBuffer.removeLast()
         }
         if !rawClauseBuffer.isEmpty {
             rawClauseBuffer.removeLast()
@@ -1148,14 +1156,14 @@ public final class KeyboardInterceptor: @unchecked Sendable {
         pendingSmartTask = nil
         bufferVersion &+= 1
 
-        vniWordBuffer = ""
+        typedWordBuffer = ""
         rawClauseBuffer = ""
         displayedClauseBuffer = ""
         currentWordBuffer = ""
         currentWordWasInlineVNI = false
 
         if clearContext {
-            recentVNIContext = ""
+            recentTypedWordContext = ""
             precedingContext = ""
             lastRawClause = ""
             lastConvertedClause = ""

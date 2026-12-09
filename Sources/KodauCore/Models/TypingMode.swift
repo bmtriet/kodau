@@ -8,6 +8,8 @@ public enum TypingMode: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Standard Vietnamese VNI typing mode (1-5 tones, 6-9 diacritics, 0 remove tone).
     /// Words typed in VNI also train the offline không-dấu brain.
     case vni = "vni"
+    /// Standard Vietnamese Telex typing mode (letter-based tone and diacritic keys).
+    case telex = "telex"
     /// Raw pass-through English / ASCII mode.
     case english = "english"
 
@@ -17,6 +19,7 @@ public enum TypingMode: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .smart: return "Thông minh (Không dấu + Anh)"
         case .vni: return "Tiếng Việt (VNI)"
+        case .telex: return "Tiếng Việt (Telex)"
         case .english: return "Tiếng Anh (Tắt dấu)"
         }
     }
@@ -25,6 +28,7 @@ public enum TypingMode: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .smart: return "KD"
         case .vni: return "VNI"
+        case .telex: return "Telex"
         case .english: return "EN"
         }
     }
@@ -32,7 +36,8 @@ public enum TypingMode: String, Codable, CaseIterable, Identifiable, Sendable {
     public var next: TypingMode {
         switch self {
         case .smart: return .vni
-        case .vni: return .english
+        case .vni: return .telex
+        case .telex: return .english
         case .english: return .smart
         }
     }
@@ -40,11 +45,14 @@ public enum TypingMode: String, Codable, CaseIterable, Identifiable, Sendable {
     /// True for the modes that restore Vietnamese diacritics.
     public var isVietnamese: Bool { self != .english }
 
+    public var isManualVietnamese: Bool { self == .vni || self == .telex }
+
     /// Short label shown in the floating mode HUD.
     public var hudName: String {
         switch self {
         case .smart: return "Kodau · Thông minh"
         case .vni: return "Kodau · VNI"
+        case .telex: return "Kodau · Telex"
         case .english: return "Kodau · Tiếng Anh"
         }
     }
@@ -136,6 +144,7 @@ public enum ConversionSource: String, Codable, Sendable {
     case localEnglish = "local_english"
     case geminiAPI = "gemini_api"
     case vniOverride = "vni_override"
+    case telexOverride = "telex_override"
     case passthrough = "passthrough"
 
     public var label: String {
@@ -145,6 +154,7 @@ public enum ConversionSource: String, Codable, Sendable {
         case .localEnglish: return "Tiếng Anh (Offline)"
         case .geminiAPI: return "Gemini AI"
         case .vniOverride: return "VNI thủ công"
+        case .telexOverride: return "Telex thủ công"
         case .passthrough: return "Giữ nguyên"
         }
     }

@@ -11,6 +11,7 @@ public struct SettingsView: View {
     @State private var showResetConfirm: Bool = false
     @State private var customGeminiModelInput: String = ""
     @State private var isUsingCustomModel: Bool = false
+    @State private var menuBarTitleInput = ""
 
     private var defaultGeminiModel: String {
         AppConfig.availableGeminiModels.first ?? "gemini-3.5-flash-lite"
@@ -53,6 +54,14 @@ public struct SettingsView: View {
 
     private var typingSection: some View {
         Section("Gõ phím") {
+            Toggle("Bật bộ gõ Kodau", isOn: Binding(
+                get: { appState.config.isInputEnabled },
+                set: { enabled in
+                    if enabled != appState.config.isInputEnabled { appState.toggleInputEnabled() }
+                }
+            ))
+            .help("Bật lại để tiếp tục dùng chế độ tiếng Việt gần nhất.")
+
             Picker("Chế độ gõ", selection: Binding(
                 get: { appState.config.typingMode },
                 set: { appState.setMode($0) }
@@ -61,7 +70,7 @@ public struct SettingsView: View {
                     Text(mode.displayName).tag(mode)
                 }
             }
-            .help("⌃⇧Space để chuyển nhanh giữa KD / VNI / EN")
+            .help("⌃⇧Space để chuyển nhanh giữa Thông minh, VNI, Telex và Tiếng Anh.")
 
             Picker("Thêm dấu", selection: Binding(
                 get: { appState.config.triggerMode },
@@ -125,8 +134,8 @@ public struct SettingsView: View {
     // MARK: - Phím tắt
 
     private let shortcutRows: [ShortcutRow] = [
-        ShortcutRow(keys: "⌃⇧Space", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
-        ShortcutRow(keys: "⌃⇧ (nhấn-thả)", action: "Xoay chế độ: Thông minh → VNI → Tiếng Anh"),
+        ShortcutRow(keys: "⌃⇧Space", action: "Đổi chế độ gõ (Thông minh → VNI → Telex → Tiếng Anh)"),
+        ShortcutRow(keys: "⌃⇧ (nhấn-thả)", action: "Đổi chế độ gõ (Thông minh → VNI → Telex → Tiếng Anh)"),
         ShortcutRow(keys: "⌃⇧M", action: "Xoay kiểu thêm dấu: Tự động → Theo dấu câu → Thủ công"),
         ShortcutRow(keys: "⌥Space", action: "Thêm dấu ngay cho dòng đang gõ"),
         ShortcutRow(keys: "⌥1…5", action: "Chọn từ gợi ý trong popup"),
@@ -426,14 +435,27 @@ public struct SettingsView: View {
             }
             .help(kodauIMStatusCaption)
 
-            Toggle("Luôn hiện biểu tượng Kodau trên thanh menu", isOn: Binding(
+            Toggle("Luôn hiện mục Kodau trên thanh menu", isOn: Binding(
                 get: { appState.config.alwaysShowMenuBarIcon },
                 set: {
                     appState.config.alwaysShowMenuBarIcon = $0
                     appState.saveConfig()
                 }
             ))
-            .help("Mặc định tắt: KodauIM đã có menu riêng trên thanh menu.")
+            .help("Mục riêng của ứng dụng Kodau. macOS quản lý mục Nguồn nhập.")
+
+            LabeledContent("Chữ trên thanh menu") {
+                TextField("Tự động", text: $menuBarTitleInput)
+                    .accessibilityLabel("Chữ trên thanh menu")
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 110)
+                    .onSubmit(saveMenuBarTitle)
+                Button("Lưu", action: saveMenuBarTitle)
+                    .disabled(menuBarTitleInput == appState.config.menuBarTitle)
+            }
+            .help("Tối đa \(AppConfig.menuBarTitleLimit) ký tự. Để trống để dùng ký hiệu chế độ gõ.")
+            .onAppear { menuBarTitleInput = appState.config.menuBarTitle }
+            .onChange(of: appState.config.menuBarTitle) { _, title in menuBarTitleInput = title }
 
             Toggle("Chế độ cũ: chặn phím toàn hệ thống", isOn: Binding(
                 get: { appState.config.legacyEventTapEnabled },
@@ -472,6 +494,17 @@ public struct SettingsView: View {
         } footer: {
             Text(kodauIMStatusCaption)
         }
+    }
+
+    private func saveMenuBarTitle() {
+        let title = AppConfig.normalizedMenuBarTitle(menuBarTitleInput)
+        menuBarTitleInput = title
+        guard appState.config.menuBarTitle != title else { return }
+        appState.config.menuBarTitle = title
+        if !title.isEmpty {
+            appState.config.alwaysShowMenuBarIcon = true
+        }
+        appState.saveConfig()
     }
 
     // MARK: - Nâng cao
@@ -528,7 +561,7 @@ public struct SettingsView: View {
             }
             .padding(.vertical, 2)
 
-            Toggle("Học từ vựng khi gõ VNI", isOn: Binding(
+            Toggle("Học từ vựng khi gõ VNI hoặc Telex", isOn: Binding(
                 get: { appState.config.learnFromVNIMode },
                 set: {
                     appState.config.learnFromVNIMode = $0
@@ -674,7 +707,7 @@ public struct SettingsView: View {
 
     private var kodauIMStatusTitle: String {
         switch appState.kodauIMStatus {
-        case .active: return "KodauIM đang hoạt động"
+        case .active: return "Nguồn nhập Kodau đã được chọn"
         case .enabledNotSelected: return "KodauIM đã bật, chưa được chọn"
         case .installedNotEnabled: return "KodauIM chưa có trong Input Sources"
         case .notInstalled: return "KodauIM chưa cài"

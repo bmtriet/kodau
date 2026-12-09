@@ -123,7 +123,7 @@ public final class SmartCoordinator: @unchecked Sendable {
     /// Fast synchronous local-only conversion (ideal for instant on-Space response <1ms).
     ///
     /// `forceSmartEngine` lets `⌥Space` ask the Smart engine to restore diacritics from plain ASCII while the
-    /// user is typing in VNI mode. It only overrides `.vni`; `.english` stays a strict pass-through.
+    /// user is typing in VNI or Telex mode. English mode stays a strict pass-through.
     public func convertSync(
         _ text: String,
         precedingContext: String = "",
@@ -159,14 +159,15 @@ public final class SmartCoordinator: @unchecked Sendable {
             )
         }
 
-        if mode == .vni {
-            let vniPass = convertAllVNITokens(text, using: vni)
+        if mode.isManualVietnamese {
+            let manualPass = convertManualTokens(text, mode: mode, using: vni)
+            let source: ConversionSource = mode == .telex ? .telexOverride : .vniOverride
             return ConversionResult(
                 originalText: text,
-                convertedText: vniPass.output,
+                convertedText: manualPass.output,
                 confidence: 1.0,
-                source: vniPass.didConvertAny ? .vniOverride : .passthrough,
-                vietnameseRatio: vniPass.didConvertAny ? 1.0 : 0.0,
+                source: manualPass.didConvertAny ? source : .passthrough,
+                vietnameseRatio: manualPass.didConvertAny ? 1.0 : 0.0,
                 alternatives: [],
                 latencyMs: elapsedMs()
             )
@@ -263,21 +264,22 @@ public final class SmartCoordinator: @unchecked Sendable {
             )
         }
 
-        // Pure VNI mode
-        if mode == .vni {
-            let vniPass = convertAllVNITokens(text, using: vni)
-            if vniPass.didConvertAny {
+        // VNI and Telex convert locally.
+        if mode.isManualVietnamese {
+            let manualPass = convertManualTokens(text, mode: mode, using: vni)
+            let source: ConversionSource = mode == .telex ? .telexOverride : .vniOverride
+            if manualPass.didConvertAny {
                 if cfg.learnFromVNIMode {
-                    store.learnFromText(vniPass.output, source: "vni", userVerified: true)
+                    store.learnFromText(manualPass.output, source: mode.rawValue, userVerified: true)
                 }
-                store.recordConversionEvent(source: .vniOverride)
+                store.recordConversionEvent(source: source)
             }
             return ConversionResult(
                 originalText: text,
-                convertedText: vniPass.output,
+                convertedText: manualPass.output,
                 confidence: 1.0,
-                source: vniPass.didConvertAny ? .vniOverride : .passthrough,
-                vietnameseRatio: vniPass.didConvertAny ? 1.0 : 0.0,
+                source: manualPass.didConvertAny ? source : .passthrough,
+                vietnameseRatio: manualPass.didConvertAny ? 1.0 : 0.0,
                 alternatives: [],
                 latencyMs: elapsedMs()
             )
@@ -580,7 +582,7 @@ public final class SmartCoordinator: @unchecked Sendable {
         return updated
     }
 
-    /// Records a word typed in VNI mode so VNI usage also trains the offline không-dấu brain.
+    /// Records a word typed in VNI or Telex for the offline không-dấu brain.
     public func learnFromVNIWord(_ word: String, precedingContext: String = "") {
         let cfg = config
         guard cfg.learnFromVNIMode else { return }
@@ -630,11 +632,11 @@ public final class SmartCoordinator: @unchecked Sendable {
 
     /// Resolves which engine pipeline answers a request.
     ///
-    /// `⌥Space` is allowed to force diacritic restoration while the user is in `.vni`, because VNI already
+    /// `⌥Space` is allowed to force diacritic restoration while the user is in VNI or Telex, which already
     /// inserts accented text and there is no ASCII buffer to convert. `.english` is never overridden: that mode
     /// is a strict pass-through contract, so a forced conversion would silently break "Tắt dấu".
     private func effectiveTypingMode(_ cfg: AppConfig, forceSmartEngine: Bool) -> TypingMode {
-        guard forceSmartEngine, cfg.typingMode == .vni else { return cfg.typingMode }
+        guard forceSmartEngine, cfg.typingMode.isManualVietnamese else { return cfg.typingMode }
         return .smart
     }
 
@@ -946,7 +948,7 @@ public final class SmartCoordinator: @unchecked Sendable {
         )
     }
 
-    private func convertAllVNITokens(_ text: String, using vni: VNIEngine) -> (output: String, didConvertAny: Bool) {
+    private func convertManualTokens(_ text: String, mode: TypingMode, using engine: VNIEngine) -> (output: String, didConvertAny: Bool) {
         let segments = TextSegmenter.segment(text)
         var output = ""
         output.reserveCapacity(text.count)
@@ -956,7 +958,9 @@ public final class SmartCoordinator: @unchecked Sendable {
             if !seg.isWord {
                 output.append(seg.raw)
             } else {
-                let (converted, didConvert) = vni.convertWord(seg.raw)
+                let (converted, didConvert) = mode == .telex
+                    ? engine.convertTelexWord(seg.raw)
+                    : engine.convertWord(seg.raw)
                 if didConvert {
                     didConvertAny = true
                     output.append(converted)

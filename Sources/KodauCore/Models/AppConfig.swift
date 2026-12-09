@@ -54,7 +54,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var inlineVNIOverrideEnabled: Bool
     /// Show non-activating floating quick-fix candidate bar when ambiguous words are converted.
     public var showCandidateHUD: Bool
-    /// Auto-learn every VNI word typed in VNI mode into the offline không-dấu brain.
+    /// Learn accented words typed in VNI and Telex modes into the offline brain.
     public var learnFromVNIMode: Bool
     /// Prompt user to switch to 100% Offline when independence score reaches Stage 4.
     public var autoSuggestOfflineMode: Bool
@@ -89,9 +89,11 @@ public struct AppConfig: Codable, Equatable, Sendable {
         get { correctionLevel == .aggressive }
         set { correctionLevel = newValue ? .aggressive : .typos }
     }
-    /// Keep Kodau.app's own menu bar item (KD/VNI/EN) even when KodauIM is set up. Off by default: macOS already
+    /// Keep Kodau.app's own menu bar item even when KodauIM is set up. Off by default: macOS already
     /// shows the Kodau input source and its menu (modes, Gemini, dashboard), so a second icon is redundant.
     public var alwaysShowMenuBarIcon: Bool
+    /// Custom label for Kodau.app's menu bar item. Empty means show the current mode's badge.
+    public var menuBarTitle: String
     /// Keep a local log of every diacritic correction (candidate pick, retype, revert, …) so the "Lỗi hay gặp"
     /// tab can show the most common mistakes and export a test corpus. Stored only on this machine.
     public var correctionLogEnabled: Bool
@@ -99,7 +101,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var debugLogging: Bool
     /// Vietnamese mode to restore after a Ctrl+Shift tap switches to English.
     public var lastVietnameseTypingMode: TypingMode
-    /// Enable the Ctrl+Shift tap (cycle Smart → VNI → English) and Ctrl+Shift+M (thêm dấu) shortcuts. Ctrl+Shift+Space stays on.
+    /// Enables the Ctrl+Shift tap and Ctrl+Shift+M shortcuts. Ctrl+Shift+Space stays on.
     public var modeSwitchShortcutsEnabled: Bool
 
     public static let availableGeminiModels: [String] = [
@@ -145,7 +147,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         correctionLogEnabled: Bool = true,
         debugLogging: Bool = false,
         lastVietnameseTypingMode: TypingMode = .smart,
-        modeSwitchShortcutsEnabled: Bool = true
+        modeSwitchShortcutsEnabled: Bool = true,
+        menuBarTitle: String = ""
     ) {
         self.typingMode = typingMode
         self.brainStrategy = brainStrategy
@@ -172,20 +175,29 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.correctionLevel = correctionLevel ?? (fixTyposEnabled ? .aggressive : .typos)
         self.protectedWords = protectedWords
         self.alwaysShowMenuBarIcon = alwaysShowMenuBarIcon
+        self.menuBarTitle = Self.normalizedMenuBarTitle(menuBarTitle)
         self.correctionLogEnabled = correctionLogEnabled
         self.debugLogging = debugLogging
         self.lastVietnameseTypingMode = lastVietnameseTypingMode
         self.modeSwitchShortcutsEnabled = modeSwitchShortcutsEnabled
     }
 
+    public var isInputEnabled: Bool { typingMode.isVietnamese }
+
+    /// Selects a mode while keeping track of the last active Vietnamese mode.
+    public mutating func selectTypingMode(_ mode: TypingMode) {
+        if mode.isVietnamese {
+            lastVietnameseTypingMode = mode
+        } else if typingMode.isVietnamese {
+            lastVietnameseTypingMode = typingMode
+        }
+        typingMode = mode
+    }
+
     /// Toggles Vietnamese ↔ English, remembering which Vietnamese mode to restore.
     public mutating func toggleVietnameseEnglish() {
-        if typingMode.isVietnamese {
-            lastVietnameseTypingMode = typingMode
-            typingMode = .english
-        } else {
-            typingMode = lastVietnameseTypingMode.isVietnamese ? lastVietnameseTypingMode : .smart
-        }
+        let restoredMode = lastVietnameseTypingMode.isVietnamese ? lastVietnameseTypingMode : .smart
+        selectTypingMode(isInputEnabled ? .english : restoredMode)
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -224,12 +236,20 @@ public struct AppConfig: Codable, Equatable, Sendable {
             ?? (legacy == true ? .aggressive : .typos)
         self.protectedWords = try c.decodeIfPresent([String].self, forKey: .protectedWords) ?? []
         self.alwaysShowMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .alwaysShowMenuBarIcon) ?? defaults.alwaysShowMenuBarIcon
+        self.menuBarTitle = Self.normalizedMenuBarTitle(try c.decodeIfPresent(String.self, forKey: .menuBarTitle) ?? "")
         self.correctionLogEnabled = try c.decodeIfPresent(Bool.self, forKey: .correctionLogEnabled) ?? defaults.correctionLogEnabled
         self.debugLogging = try c.decodeIfPresent(Bool.self, forKey: .debugLogging) ?? defaults.debugLogging
         self.lastVietnameseTypingMode = try c.decodeIfPresent(TypingMode.self, forKey: .lastVietnameseTypingMode)
             ?? defaults.lastVietnameseTypingMode
         self.modeSwitchShortcutsEnabled = try c.decodeIfPresent(Bool.self, forKey: .modeSwitchShortcutsEnabled)
             ?? defaults.modeSwitchShortcutsEnabled
+    }
+
+    public static let menuBarTitleLimit = 8
+
+    public static func normalizedMenuBarTitle(_ title: String) -> String {
+        let singleLine = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return String(singleLine.prefix(menuBarTitleLimit)).trimmingCharacters(in: .whitespaces)
     }
 
     /// Resolves the effective API key (config first, then environment variable `GEMINI_API_KEY`).
