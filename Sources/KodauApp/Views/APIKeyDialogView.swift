@@ -110,10 +110,12 @@ public struct APIKeyDialogView: View {
                             Image(systemName: "key.fill")
                                 .font(.caption)
                                 .foregroundStyle(.blue)
-                            Text("Chưa có key? Lấy miễn phí tại")
+                            Link("Hướng dẫn tạo khóa", destination: URL(string: "https://kodau.mttp.com.vn/gemini.html")!)
+                                .font(.caption.weight(.medium))
+                            Text("·")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                            Button("aistudio.google.com/apikey") {
+                            Button("Mở Google AI Studio ↗") {
                                 if let url = URL(string: "https://aistudio.google.com/apikey") {
                                     NSWorkspace.shared.open(url)
                                 }
@@ -121,6 +123,10 @@ public struct APIKeyDialogView: View {
                             .buttonStyle(.link)
                             .font(.caption.weight(.medium))
                         }
+                        Text("Dùng khóa của bạn. Google có thể tính phí cả lượt kiểm tra kết nối. Đừng chia sẻ khóa hoặc tệp cấu hình.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     // Model Picker

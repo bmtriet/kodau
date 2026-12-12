@@ -1,8 +1,15 @@
 # Kodau — Bộ gõ Tiếng Việt Không Dấu + Tiếng Anh Tự Học (macOS)
 
-**Kodau** là ứng dụng bộ gõ macOS giúp bạn gõ **tiếng Việt không dấu** và **tiếng Anh xen kẽ (code-switching)** một cách tự nhiên mà không cần chuyển đổi ngôn ngữ, hỗ trợ **VNI đầy đủ**, bảo vệ tuyệt đối **ô nhập mật khẩu macOS**, và tự học văn phong cá nhân theo lộ trình để đạt **100% Offline không cần gọi API**.
+**Kodau** là ứng dụng bộ gõ macOS giúp bạn gõ **tiếng Việt không dấu** và **tiếng Anh xen kẽ (code-switching)** một cách tự nhiên mà không cần chuyển đổi ngôn ngữ, hỗ trợ **VNI và Telex**, tạm dừng khi nhận diện ô mật khẩu, và tự học văn phong cá nhân theo lộ trình để đạt **100% Offline không cần gọi API**.
 
-[Lịch sử thay đổi](CHANGELOG.md)
+[Lịch sử thay đổi](CHANGELOG.md) · [Bộ cài cho Mac](https://kodau.mttp.com.vn/#tai-ve) · [Hướng dẫn Gemini](https://kodau.mttp.com.vn/gemini.html)
+
+## 1.2.0 beta 4
+
+- Trong **Thống kê**, chi phí ước tính dựa trên token thêm dấu, chưa gồm chép lời. Dùng **Nhập tổng đã trả** để ghi riêng tổng lũy kế từ sao kê Google bằng VND hoặc USD. Dữ liệu lưu trên máy.
+- **Giọng nói** cho phép sửa, kiểm tra, xuất và nhập bộ nhớ dùng chung cho các mô hình chép lời.
+- [Đề xuất Premium nội bộ](docs/PREMIUM.md) đang trong giai đoạn thiết kế. Bản beta chưa nhận thanh toán hay yêu cầu kích hoạt.
+- Trang tĩnh trong `website/` phục vụ tại `https://kodau.mttp.com.vn/`. Khi phát hành, sao chép nội dung thư mục này sang vùng chuẩn bị. Thêm các tệp .pkg và .pkg.sha256 từ `build/packages/` vào `assets/` của vùng chuẩn bị. Giữ tệp cũ cho các liên kết đã chia sẻ, kiểm tra SHA-256 và các liên kết trước khi chuyển phiên bản. Chỉ công khai vùng chuẩn bị, giữ riêng mã nguồn Swift và tài liệu nội bộ.
 
 ## Video giới thiệu
 
@@ -63,6 +70,16 @@ Chọn **Giọng nói** trên thanh bên để đổi cách ghi, xem thử khung
 
 Khi có quyền Trợ năng, tính năng tự dán chỉ áp dụng nếu vẫn ở ô soạn ban đầu. Kết quả thay thế nội dung clipboard và có thể dán bằng ⌘V. Kodau không nhấn Enter. Hãy để Kodau.app chạy sau khi đóng cửa sổ.
 
+### Bộ nhớ giọng nói
+
+Mở **Giọng nói → Bộ nhớ giọng nói** để quản lý những cụm hay bị nghe nhầm. Ví dụ, thêm `clip bò` → `ClipBo` rồi thử câu `Mở clip bò` ngay trong bảng này. Mỗi cặp áp dụng một lần trên kết quả của mọi model, trước khi sao chép hoặc dán. Kodau ưu tiên cụm dài nhất, khớp nguyên từ, phân biệt dấu tiếng Việt nhưng không phân biệt chữ hoa và chữ thường. Chọn một cụm đủ rõ nghĩa vì lựa chọn áp dụng trong mọi ứng dụng.
+
+Khi **Tự dán** và **Hỏi khi nhận ra từ vừa sửa** đang bật, Kodau dùng quyền Trợ năng để kiểm tra vùng vừa dán trong tối đa 60 giây. Sửa một từ hoặc cụm ngắn, dừng một chút và chọn **Ghi nhớ** khi thấy yêu cầu xác nhận. Đổi ứng dụng hoặc bắt đầu lượt nói khác sẽ kết thúc phiên kiểm tra. Nếu ứng dụng không cung cấp vùng văn bản qua Trợ năng, đoạn chép lời quá dài hoặc chỉ sao chép vào clipboard, hãy tự thêm cặp từ trong Kodau.
+
+**Chuyển sang Mac mới.** Chọn **Xuất JSON** để lưu một lần hoặc **Chọn thư mục sao lưu** để tự cập nhật tệp khi bộ nhớ thay đổi. Có thể chọn iCloud Drive nếu muốn tệp có mặt trên thiết bị khác. Trên Mac mới, chọn **Nhập** và kiểm tra những cặp được thêm hoặc có cách viết khác. Mặc định giữ lựa chọn trên máy hiện tại. Có thể hoàn tác thao tác gần nhất trong phiên đang chạy. Đây là sao lưu một chiều, mỗi máy tạo một tệp riêng.
+
+Tệp JSON chứa các cặp từ đã xác nhận dưới dạng văn bản không mã hóa. Nên lưu tệp ở nơi riêng tư. Âm thanh, toàn bộ bản chép lời, khóa API và dữ liệu học gõ phím không nằm trong tệp. Bộ nhớ cục bộ nằm ở `~/Library/Application Support/Kodau/voice-memory.json`.
+
 ### Chọn model chép lời
 
 | Model | Khi nào dùng | Khóa |
@@ -110,7 +127,17 @@ Checklist chạy thử trên máy thật: [docs/TEST_CHECKLIST.md](docs/TEST_CHE
 2. **System Settings → Keyboard → Input Sources → Edit… → + → Tiếng Việt → "Kodau" → Add**.
 3. Chọn Kodau trên menu nguồn nhập liệu (hoặc bấm **"Chọn Kodau ngay"** trên Dashboard).
    Không cần quyền Trợ năng; macOS tự tắt bộ gõ trong ô mật khẩu.
-4. Lần đầu mở `Kodau.app` (Dashboard), dán Gemini API Key và bấm **Kiểm tra kết nối**.
+4. Lần đầu mở `Kodau.app`, chọn **Dùng 100% Offline trước** hoặc dán khóa Google AI Studio của bạn, bấm **Kiểm tra kết nối** rồi lưu. Có thể mở lại bằng ⌘K. Google có thể tính phí.
 
 **Chế độ cũ (tuỳ chọn):** Cài đặt → *Đường gõ* → "Chế độ cũ: chặn phím toàn hệ thống". Chế độ này cần quyền Trợ năng và
 sửa chữ bằng phím Backspace giả lập — chỉ dùng cho app mà bộ gõ không hoạt động tốt.
+
+## Đóng gói cho macOS
+
+Trên Mac có Xcode, dùng `make package-beta` để tạo bộ cài thử nghiệm trong `build/packages/` và mã SHA-256. Lệnh này không cài app, không dừng bộ gõ và không đăng ký nguồn nhập trên máy dựng. Bản beta dùng chữ ký ad hoc cho hai tệp thực thi. Tệp .pkg chưa được ký bằng Developer ID Installer và chưa được công chứng. macOS có thể chặn bộ cài tải từ Internet.
+
+Bản phân phối cần chứng chỉ Developer ID Application và Developer ID Installer cùng hồ sơ Keychain của notarytool. Đặt biến `KODAU_APP_ID`, `KODAU_PKG_ID` bằng tên đầy đủ của từng chứng chỉ và `KODAU_NOTARY_PROFILE` bằng tên hồ sơ. `make package-release` ký, gửi gói tới Apple, đính kèm vé công chứng và kiểm tra Gatekeeper. Không lưu mật khẩu trong kho mã.
+
+Bộ cài ghi `/Applications/Kodau.app` và `/Library/Input Methods/KodauIM.app` cho toàn máy, cần tài khoản quản trị. Không dùng song song với bản cài riêng trong `~/Library/Input Methods`. Lưu công việc rồi thoát Kodau trước khi cài. Sau khi đăng nhập lại, thêm Kodau trong Cài đặt hệ thống → Bàn phím → Nguồn nhập → Sửa → + → Tiếng Việt. Mở Kodau để kiểm tra chế độ gõ. Có thể chọn “Dùng 100% Offline trước” mà không nhập khóa.
+
+Nếu có nhà tài trợ, đặt logo PNG đã được duyệt trong `Sponsors/`, dùng tên thương hiệu làm tên tệp. Phát hành lại để cập nhật mục Giới thiệu. Bản cũ giữ logo gắn trong ứng dụng. Không có yêu cầu mạng từ bộ gõ để tải logo.

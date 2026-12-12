@@ -2,7 +2,7 @@
 XCODE_DEV := /Applications/Xcode.app/Contents/Developer
 export DEVELOPER_DIR ?= $(shell [ -d "$(XCODE_DEV)" ] && echo "$(XCODE_DEV)")
 
-.PHONY: build test bench app install signing clean
+.PHONY: build test bench app install signing clean package-beta package-release
 
 build:            ## Debug build of all targets
 	swift build
@@ -24,3 +24,9 @@ signing:          ## One-time: create the stable local code signing identity
 
 clean:
 	rm -rf .build build
+
+package-beta:     ## Build local, unnotarized universal installer, no changes to the active IM
+	./scripts/package.sh beta
+
+package-release:  ## Sign Developer ID, notarize and verify universal installer
+	./scripts/package.sh release

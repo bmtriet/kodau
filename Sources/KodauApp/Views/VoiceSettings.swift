@@ -5,6 +5,7 @@ import KodauCore
 struct VoiceSettings: View {
     @EnvironmentObject private var appState: AppState
     @ObservedObject var voice: VoiceDictation
+    @State private var showMemory = false
     @State private var trusted = SecureInputMonitor.isAccessibilityTrusted(prompt: false)
     @State private var mic = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var editing: TranscriptionModel?
@@ -15,10 +16,19 @@ struct VoiceSettings: View {
     @State private var xai = VoiceKeys.hasKey(.xai)
 
     var body: some View {
+        if showMemory {
+            VoiceMemoryView(library: voice.library) { showMemory = false }
+        } else {
+            voicePage
+        }
+    }
+
+    private var voicePage: some View {
         PageScaffold("Giọng nói", subtitle: "Đọc tiếng Việt và tiếng Anh trong mọi ứng dụng.") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     recorder
+                    VoiceMemoryLink(library: voice.library) { showMemory = true }
                     models
                     safety
                 }.padding(.horizontal, Space.lg).padding(.bottom, 24)

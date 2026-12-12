@@ -174,10 +174,10 @@ public struct DashboardView: View {
         case .notInstalled:
             return Attention(
                 icon: "exclamationmark.circle.fill",
-                title: "Chưa cài bộ gõ KodauIM",
-                message: "Chạy `make install` rồi thêm Kodau vào Input Sources.",
-                actionTitle: nil,
-                action: nil
+                title: "macOS chưa nhận bộ gõ Kodau",
+                message: "Sau khi cài, đăng xuất rồi đăng nhập lại và thêm Kodau trong Bàn phím → Nguồn nhập.",
+                actionTitle: "Mở Bàn phím",
+                action: { appState.openInputSourcesSettings() }
             )
         }
 

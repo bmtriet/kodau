@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The release packager stages both bundles without installing or registering them.
+STAGE_ONLY=0
+if [[ "${1:-}" == --stage-only ]]; then
+    STAGE_ONLY=1
+    SIGN_ARG="-"
+elif [[ $# -ne 0 ]]; then
+    echo "Unexpected argument" >&2
+    exit 2
+else
 # Stable local signing identity (see scripts/setup_signing.sh); falls back to ad-hoc ("-") when absent.
 SIGN_IDENTITY="${KODAU_SIGN_IDENTITY:-Kodau Local Code Signing}"
 if security find-identity -p codesigning 2>/dev/null | grep -q "\"${SIGN_IDENTITY}\""; then
@@ -10,11 +19,13 @@ else
     echo "Note: '${SIGN_IDENTITY}' not found, signing ad-hoc. Run ./scripts/setup_signing.sh once so macOS keeps the Accessibility permission across rebuilds."
 fi
 
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 source "${SCRIPT_DIR}/version.sh"
 BUILD_DIR="${PROJECT_ROOT}/build"
 APP_NAME="Kodau"
+if (( STAGE_ONLY )); then BUILD_DIR="${BUILD_DIR}/installer/root/Applications"; fi
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
 CONTENTS_DIR="${APP_BUNDLE}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
@@ -23,9 +34,14 @@ ICONSET_DIR="${BUILD_DIR}/AppIcon.iconset"
 
 echo "==> Building ${APP_NAME} (release)..."
 cd "${PROJECT_ROOT}"
-swift build -c release
+if (( STAGE_ONLY )); then
+    BINARY_DIR="${PROJECT_ROOT}/build/installer/universal"
+else
+    swift build -c release
+    BINARY_DIR="${PROJECT_ROOT}/.build/release"
+fi
 
-BIN_PATH="${PROJECT_ROOT}/.build/release/${APP_NAME}"
+BIN_PATH="${BINARY_DIR}/${APP_NAME}"
 if [[ ! -f "${BIN_PATH}" ]]; then
     echo "Error: Release binary not found at ${BIN_PATH}" >&2
     exit 1
@@ -211,12 +227,18 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Kodau thu âm khi bạn nhấn Control + Option + D và gửi âm thanh tới Google Gemini để chép lời khi bạn dừng.</string>
+    <string>Kodau thu âm khi bạn nhấn Control + Option + D và gửi âm thanh tới dịch vụ bạn chọn để chép lời khi bạn dừng.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Kodau cần quyền Trợ năng và sự kiện bàn phím để tự động phục hồi dấu tiếng Việt toàn hệ thống (và tự động tạm dừng trong ô mật khẩu).</string>
 </dict>
 </plist>
 PLIST
+
+for logo in "${PROJECT_ROOT}"/Sponsors/*.png; do
+    [[ -f "$logo" && ! -L "$logo" ]] || continue
+    mkdir -p "${RESOURCES_DIR}/Sponsors"
+    cp "$logo" "${RESOURCES_DIR}/Sponsors/"
+done
 
 echo "==> Code signing ${APP_BUNDLE} (identity: ${SIGN_ARG})..."
 codesign --force --deep --sign "${SIGN_ARG}" "${APP_BUNDLE}"

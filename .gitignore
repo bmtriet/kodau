@@ -17,3 +17,7 @@ config.json
 *.sqlite-wal
 *.sqlite-shm
 .env
+
+# Public installers are release artifacts on the VPS
+website/assets/*.pkg
+website/assets/*.pkg.sha256

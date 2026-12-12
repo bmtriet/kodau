@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo Gemini API Key cho koDau trên Mac</title>
+<meta name="description" content="Tạo khóa trong Google AI Studio, kết nối koDau để thêm dấu và chép lời bằng Gemini, kiểm tra chi phí và xử lý lỗi thường gặp.">
+<link rel="canonical" href="https://kodau.mttp.com.vn/gemini.html">
+<link rel="icon" href="assets/mark.svg"><link rel="stylesheet" href="style.css?v=4"><link rel="stylesheet" href="gemini.css">
+</head>
+<body>
+<header class="wrap nav"><a class="logo" href="./"><img src="assets/mark.svg" alt="">koDau</a><a class="btn install" href="./#tai-ve">Tải cho Mac</a></header>
+<main class="wrap">
+<section class="welcome">
+<div><div class="eyebrow">Hướng dẫn cho macOS</div>
+<h1>Tạo khóa Gemini<br><span>cho koDau.</span></h1>
+<p>Để Gemini thêm dấu hoặc chép lời, bạn cần một <strong>Gemini API Key</strong> của riêng mình. Chỉ gõ VNI, Telex hoặc dùng từ điển trên máy? Bạn có thể bỏ qua bước này.</p>
+<a class="btn primary" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Mở Google AI Studio ↗</a>
+</div>
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 360 300" fill="none">
+<defs>
+<linearGradient id="shine" x2=".85" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#86d8ff"/><stop offset=".65" stop-color="#ab83ff"/><stop offset="1" stop-color="#ffb2e6"/></linearGradient>
+<linearGradient id="glass" x2=".6" y2="1"><stop stop-color="#efeaff" stop-opacity=".55"/><stop offset=".4" stop-color="#a879ff" stop-opacity=".15"/><stop offset="1" stop-color="#fa76ff" stop-opacity=".4"/></linearGradient>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+<path id="key" fill-rule="evenodd" d="M90 90a60 60 0 1 1-1 120 60 60 0 0 1 1-120M75 134a16 16 0 1 0 1 32 16 16 0 0 0-1-32M147 131H286l20 20-20 20h-23v19h-29v-19h-29v15h-25v-15h-33a60 60 0 0 0 0-40Z"/>
+<path id="star" d="M0-24Q2-2 24 0Q2 2 0 24Q-2 2-24 0Q-2-2 0-24Z"/>
+</defs>
+<g stroke="url(#shine)" stroke-width="1" opacity=".45"><ellipse cx="180" cy="150" rx="174" ry="66" transform="rotate(23 180 150)"/><circle cx="180" cy="150" r="128" stroke-dasharray="1 10"/></g>
+<g stroke="url(#shine)" transform="rotate(-38 180 150)"><use href="#key" stroke-width="9" filter="url(#soft)"/><use href="#key" transform="translate(0 6)" opacity=".6"/><use href="#key" fill="url(#glass)" stroke-width="3"/></g>
+<g fill="url(#shine)" stroke="none"><use href="#star" x="80" y="78"/><use href="#star" transform="translate(275 206) scale(.7)"/><use href="#star" transform="translate(109 51) scale(.35)"/></g>
+</svg></div>
+</section>
+<div class="guide">
+<aside><div><a href="#tao">01　Tạo khóa</a><a href="#ket-noi">02　Kết nối koDau</a><a href="#chi-phi">03　Kiểm tra chi phí</a><a href="#faq">Hỏi đáp &amp; xử lý lỗi</a></div></aside>
+<article>
+<section id="tao"><h2>Tạo khóa trong AI Studio</h2>
+<ol><li>Đăng nhập <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio ↗</a> bằng tài khoản bạn muốn dùng. Đọc và chấp nhận điều khoản nếu đồng ý.</li>
+<li>Mở <b>API Keys</b>. Nếu Google đã tạo sẵn một khóa cho dự án mặc định, bạn có thể dùng khóa đó. Để dễ quản lý, hãy chọn <b>Create API key</b> và đặt tên riêng như “koDau Mac”.</li>
+<li>Chọn dự án Google Cloud hoặc tạo dự án mới nếu có tùy chọn này. Xác nhận tạo khóa rồi bấm <b>Copy</b>. Nếu thiếu dự án, xem <a href="#du-an">cách nhập dự án</a>.</li></ol>
+<p class="tip"><strong>Giữ kín khóa như mật khẩu.</strong> Chỉ dán vào ứng dụng koDau trên Mac. Trang này không nhận khóa. Đừng gửi khóa qua chat, ảnh chụp màn hình hoặc báo lỗi công khai.</p></section>
+<section id="ket-noi"><h2>Kết nối trên máy Mac</h2>
+<ol><li>Mở cửa sổ koDau và nhấn <kbd>⌘</kbd> <kbd>K</kbd>. Bạn cũng có thể vào <b>Cài đặt</b> rồi chọn <b>Nhập / Kiểm tra</b> ở mục Gemini.</li>
+<li>Dán khóa vào <b>Google Gemini API Key</b>. Chọn mô hình thêm dấu rồi bấm <b>Kiểm tra kết nối (Test Gemini)</b>. Lượt kiểm tra có thể phát sinh phí.</li>
+<li>Khi kết nối thành công, chọn <b>Lưu &amp; Bắt đầu dùng Gemini</b>. Nếu bạn đã chọn 100% Offline, thao tác lưu sẽ bật lại chế độ kết hợp với Gemini.</li></ol>
+<p>Muốn chép lời? Vào <b>Giọng nói</b>, chọn mô hình Gemini và cấp quyền mic khi được hỏi. Hai tính năng dùng chung khóa Google. Kiểm tra thêm dấu thành công chưa đảm bảo dự án được dùng mọi mô hình chép lời.</p></section>
+<section id="chi-phi"><h2>Kiểm tra chi phí</h2>
+<p>Google có hạn mức miễn phí cho một số mô hình và dự án. Hãy xem <a href="https://ai.google.dev/gemini-api/docs/pricing">bảng giá Gemini</a> và <a href="https://aistudio.google.com/billing">Billing</a> trước khi bật trả phí.</p>
+<dl><dt>Đã dùng bao nhiêu?</dt><dd>Xem <a href="https://aistudio.google.com/usage">Usage</a> theo dự án. Trong koDau, mục <b>Thống kê</b> ước tính chi phí thêm dấu theo token và tỷ giá. Số này chưa gồm chép lời hay phần miễn phí được Google áp dụng.</dd>
+<dt>Đã trả bao nhiêu?</dt><dd>Mở <a href="https://console.cloud.google.com/billing">Google Cloud Billing</a>, chọn tài khoản thanh toán, vào <b>Transactions</b> và kiểm tra các khoản thanh toán, hoàn tiền. Nếu nạp trước hoặc dùng chung tài khoản cho nhiều dịch vụ, tổng đã trả có thể khác chi phí riêng của koDau.</dd></dl>
+<p class="tip">Từ beta 4, vào <strong>Thống kê → Nhập tổng đã trả</strong>. Nhập tổng lũy kế của Gemini bằng VND hoặc USD rồi chọn <strong>Lưu tổng</strong>. Ví dụ, nếu đã trả 5 USD và trả thêm 2 USD, hãy cập nhật thành 7 USD. Số mới thay thế số cũ và được lưu trên Mac. koDau không tự đọc sao kê.</p>
+<p class="sources">Tài liệu của Google về <a href="https://ai.google.dev/gemini-api/docs/api-key">khóa API</a>, <a href="https://ai.google.dev/gemini-api/docs/billing">tính phí</a> và <a href="https://docs.cloud.google.com/billing/docs/how-to/view-history">lịch sử giao dịch</a>.</p></section>
+<section id="faq"><h2>Câu hỏi thường gặp</h2><div class="answers">
+<details id="du-an"><summary>Không thấy dự án hoặc không tạo được khóa?</summary><p>Trong AI Studio, vào <b>Dashboard → Projects → Import projects</b>, tìm dự án rồi nhập vào AI Studio. Quay lại API Keys. Nếu nút tạo khóa bị khóa, hãy liên hệ quản trị viên dự án để kiểm tra quyền.</p></details>
+<details><summary>Google báo lỗi 400, 401 hoặc 403?</summary><p>Kiểm tra xem bạn có dùng đúng khóa Google, đúng mô hình và đúng dự án không. Sao chép lại toàn bộ khóa. Nếu dùng khóa cũ, thử tạo khóa mới trong AI Studio. Kiểm tra quyền truy cập Gemini API và trạng thái thanh toán của dự án.</p></details>
+<details><summary>Lỗi 404 hoặc 429 thì làm gì?</summary><p>Với 404, kiểm tra tên mô hình và chọn mô hình mà dự án có thể truy cập. Với 429, tạm dừng yêu cầu và kiểm tra hạn mức trong AI Studio. Trong lúc chờ, bạn có thể gõ ngoại tuyến.</p></details>
+<details><summary>koDau lưu khóa và gửi dữ liệu đi đâu?</summary><p>Khóa được lưu trong tệp cấu hình trên Mac. Hãy giữ riêng tệp này. Khi dùng Gemini, koDau gửi đoạn văn bản hoặc âm thanh cần xử lý tới Google. Chọn 100% Offline để gõ trên máy và tắt chép lời trực tuyến.</p></details>
+<details><summary>Nếu lỡ chia sẻ khóa thì sao?</summary><p>Thu hồi khóa bị lộ trong AI Studio, kiểm tra Usage và Billing để phát hiện lượt dùng lạ, sau đó tạo khóa mới. Dùng ⌘K trong koDau để thay khóa.</p></details>
+<details><summary>Khóa Google có dùng cho Groq hoặc xAI được không?</summary><p>Mỗi nhà cung cấp dùng khóa riêng. Trong mục Giọng nói, chọn mô hình Gemini để dùng khóa Google vừa lưu.</p></details>
+</div></section></article></div></main>
+<footer class="wrap"><a href="./">← Về trang chủ</a><span>© 2026 koDau</span><a href="./#tai-ve">Tải koDau cho Mac</a></footer>
+</body></html>

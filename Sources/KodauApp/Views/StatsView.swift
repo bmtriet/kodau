@@ -18,11 +18,13 @@ public struct StatsView: View {
     public init() {}
 
     public var body: some View {
-        PageScaffold("Thống kê", subtitle: "Chi phí thêm dấu, chưa gồm chép lời.") {
+        PageScaffold("Thống kê", subtitle: "Hoạt động trên máy và chi phí Gemini.") {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     heroCard
                     secondaryMetrics
+                    GeminiTotalsView(estimateVND: formatVND(summaryFor(.allTime).costVND),
+                                     estimateUSD: formatUSD(summaryFor(.allTime).costUSD))
                     geminiCard
                     roadmapCard
                 }
@@ -51,7 +53,7 @@ public struct StatsView: View {
                 reloadUsageData()
             }
         } message: {
-            Text("Toàn bộ token và chi phí ước tính đã ghi sẽ về 0. Từ điển và API Key vẫn giữ nguyên.")
+            Text("Toàn bộ token và chi phí ước tính đã ghi sẽ về 0. Tổng thực trả đã nhập, từ điển và API Key vẫn giữ nguyên.")
         }
     }
 
@@ -213,7 +215,7 @@ public struct StatsView: View {
 
         return VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.xs) {
-                Label("Gemini",systemImage:"sparkles").foregroundStyle(Aura.iris)
+                Label("Thêm dấu",systemImage:"sparkles").foregroundStyle(Aura.iris)
                     .font(Typography.section)
 
                 Text(appState.config.geminiModel)
@@ -260,7 +262,7 @@ public struct StatsView: View {
                 )
                 Divider().frame(height: 34)
                 usageColumn(
-                    title: "Chi phí",
+                    title: "Ước tính",
                     value: formatVND(summary.costVND),
                     detail: formatUSD(summary.costUSD)
                 )

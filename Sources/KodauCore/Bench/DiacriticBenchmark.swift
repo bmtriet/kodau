@@ -145,12 +145,17 @@ public enum DiacriticBenchmark {
 
     /// Default corpus directory, resolved relative to this source file (`Tests/Corpus`).
     public static var defaultCorpusDirectory: URL {
+        #if KODAU_DISTRIBUTION
+        // A packaged app must not carry the builder's absolute source path.
+        URL(fileURLWithPath: "Tests/Corpus", isDirectory: true)
+        #else
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // Bench
             .deletingLastPathComponent()   // KodauCore
             .deletingLastPathComponent()   // Sources
             .deletingLastPathComponent()   // repository root
             .appendingPathComponent("Tests/Corpus", isDirectory: true)
+        #endif
     }
 
     /// Every `*.jsonl` file directly inside `directory`, sorted by name.

@@ -780,7 +780,7 @@ public struct SettingsView: View {
         case .installedNotEnabled:
             return "Cài đặt Hệ thống → Bàn phím → Nguồn nhập → + → Kodau."
         case .notInstalled:
-            return "Chạy `make install` để cài KodauIM."
+            return "Cài gói koDau rồi đăng xuất và đăng nhập lại để macOS nhận bộ gõ."
         }
     }
 

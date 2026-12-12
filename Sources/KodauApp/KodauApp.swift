@@ -262,12 +262,31 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
 
     // MARK: - Standard macOS Main Menu (enables Cmd+C/V/X/A/Z in TextFields & SecureFields)
 
+    private var aboutPanel: NSWindow?
+
+    @objc private func showAbout() {
+        if aboutPanel == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: KodauAbout()))
+            window.styleMask = [.titled, .closable, .fullSizeContentView]
+            window.title = "Giới thiệu koDau"
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.isReleasedWhenClosed = false
+            window.center()
+            aboutPanel = window
+        }
+        aboutPanel?.makeKeyAndOrderFront(nil)
+    }
+
     private func setupMainMenu() {
         let mainMenu = NSMenu()
 
         // App Menu
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Giới thiệu koDau và nhà tài trợ…", action: #selector(showAbout), keyEquivalent: "").target = self
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Mở Kodau", action: #selector(handleOpenDashboard), keyEquivalent: "")
         appMenu.addItem(withTitle: "Cài đặt Kodau…", action: #selector(handleOpenSettings), keyEquivalent: ",")
         appMenu.addItem(withTitle: "Nhập Gemini API Key...", action: #selector(handleOpenAPIKeyDialog), keyEquivalent: "k")

@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The release packager stages both bundles without installing or registering them.
+STAGE_ONLY=0
+if [[ "${1:-}" == --stage-only ]]; then
+    STAGE_ONLY=1
+    SIGN_ARG="-"
+elif [[ $# -ne 0 ]]; then
+    echo "Unexpected argument" >&2
+    exit 2
+else
 # Stable local signing identity (see scripts/setup_signing.sh); falls back to ad-hoc ("-") when absent.
 SIGN_IDENTITY="${KODAU_SIGN_IDENTITY:-Kodau Local Code Signing}"
 if security find-identity -p codesigning 2>/dev/null | grep -q "\"${SIGN_IDENTITY}\""; then
@@ -10,6 +19,7 @@ else
     echo "Note: '${SIGN_IDENTITY}' not found, signing ad-hoc. Run ./scripts/setup_signing.sh once so macOS keeps the Accessibility permission across rebuilds."
 fi
 
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 source "${SCRIPT_DIR}/version.sh"
@@ -17,6 +27,7 @@ BUILD_DIR="${PROJECT_ROOT}/build"
 
 IM_NAME="KodauIM"
 IM_DIR="${HOME}/Library/Input Methods"
+if (( STAGE_ONLY )); then IM_DIR="${BUILD_DIR}/installer/root/Library/Input Methods"; fi
 IM_BUNDLE="${IM_DIR}/${IM_NAME}.app"
 IM_CONTENTS="${IM_BUNDLE}/Contents"
 IM_MACOS="${IM_CONTENTS}/MacOS"
@@ -24,17 +35,24 @@ IM_RESOURCES="${IM_CONTENTS}/Resources"
 
 echo "==> Building Kodau & KodauIM (release)..."
 cd "${PROJECT_ROOT}"
-swift build -c release
+if (( STAGE_ONLY )); then
+    BINARY_DIR="${BUILD_DIR}/installer/universal"
+else
+    swift build -c release
+    BINARY_DIR="${PROJECT_ROOT}/.build/release"
+fi
 
-IM_BIN="${PROJECT_ROOT}/.build/release/${IM_NAME}"
+IM_BIN="${BINARY_DIR}/${IM_NAME}"
 if [[ ! -f "${IM_BIN}" ]]; then
     echo "Error: KodauIM release binary not found at ${IM_BIN}" >&2
     exit 1
 fi
 
+if (( ! STAGE_ONLY )); then
 echo "==> Stopping any running ${IM_NAME} instance..."
 pkill -x "${IM_NAME}" 2>/dev/null || true
 sleep 0.3
+fi
 
 echo "==> Assembling ${IM_BUNDLE}..."
 mkdir -p "${IM_DIR}" "${BUILD_DIR}"
@@ -190,7 +208,9 @@ cat > "${IM_CONTENTS}/Info.plist" <<PLIST
 </plist>
 PLIST
 
+if (( ! STAGE_ONLY )); then
 /usr/libexec/PlistBuddy -c "Add :KodauDashboardAppPath string ${BUILD_DIR}/Kodau.app" "${IM_CONTENTS}/Info.plist"
+fi
 
 cat > "${IM_RESOURCES}/en.lproj/InfoPlist.strings" <<'STRINGS'
 "CFBundleName" = "Kodau";
@@ -208,6 +228,8 @@ STRINGS
 
 echo "==> Code signing ${IM_BUNDLE} (identity: ${SIGN_ARG})..."
 codesign --force --deep --sign "${SIGN_ARG}" "${IM_BUNDLE}"
+
+if (( STAGE_ONLY )); then exit 0; fi
 
 echo "==> Registering Kodau in macOS Input Sources (TIS)..."
 REG_SRC="${BUILD_DIR}/register_tis.swift"

@@ -27,6 +27,13 @@ final class VoiceDictation: NSObject, ObservableObject {
     @Published private(set) var testing = false
     @Published private(set) var testResult = ""
     private let hud = DictationHUD()
+    let library = VoiceLibrary()
+    private var edits: VoiceEditSession?
+
+    private func stopEdits() {
+        edits?.stop()
+        edits = nil
+    }
     private var recordingContext: (model: TranscriptionModel, key: String)?
     @Published private(set) var model = TranscriptionModel(rawValue: UserDefaults.standard.string(forKey: "voiceModel") ?? "") ?? .gemini
 
@@ -91,6 +98,7 @@ final class VoiceDictation: NSObject, ObservableObject {
 
     @objc func refresh() {
         if target?.processIdentifier != pid {
+            stopEdits()
             originalFocus = nil
             if recorder != nil { cancel(); hud.show("Đã hủy ghi âm khi chuyển ứng dụng") }
         }
@@ -111,6 +119,7 @@ final class VoiceDictation: NSObject, ObservableObject {
     func testProtection() {
         if testing { cancel(); return }
         guard recorder == nil, job == nil, !requesting else { return }
+        stopEdits()
         testing = true
         testResult = ""
         let deadline = Date().addingTimeInterval(90)
@@ -160,6 +169,7 @@ final class VoiceDictation: NSObject, ObservableObject {
         case .finish:
             if recorder != nil { finish() } else { cancel() }
         case .begin:
+            stopEdits()
             guard let app = target, let state else { cancel(); return }
             pid = app.processIdentifier
             guard safe else { cancel(); hud.show("Đang bảo vệ ô nhập hoặc ứng dụng ngoại lệ"); return }
@@ -243,6 +253,7 @@ final class VoiceDictation: NSObject, ObservableObject {
     }
 
     @objc private func cancel() {
+        stopEdits()
         protectionTimer?.invalidate()
         protectionTimer = nil
         testing = false
@@ -276,12 +287,14 @@ final class VoiceDictation: NSObject, ObservableObject {
         }
     }
 
-    private func deliver(_ text: String) {
+    private func deliver(_ original: String) {
         if SecureInputMonitor.isPasswordFieldOrSecureInputActive(
             excludedBundleIDs: state?.config.excludedBundleIDs ?? []).isSecure {
             hud.show("Đã bỏ kết quả để bảo vệ ô nhập.")
             return
         }
+        let result = library.enabled ? library.memory.applying(to: original) : (text: original, count: 0)
+        let text = result.text
         let board = NSPasteboard.general
         board.clearContents()
         guard board.setString(text, forType: .string) else { hud.show("Không sao chép được bản chép lời."); return }
@@ -291,10 +304,19 @@ final class VoiceDictation: NSObject, ObservableObject {
               let down = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
               let up = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
         else { hud.show("Đã sao chép · Dán bằng ⌘V", phase: .success); return }
+        let session = VoiceEditSession(field: focus, raw: original, pasted: text, library: library) { [weak self] in
+            guard let self, self.safe, self.enabled, self.autoPaste,
+                  let current = self.focused(kAXFocusedUIElementAttribute), CFEqual(focus, current),
+                  let activeWindow = self.focused(kAXFocusedWindowAttribute), CFEqual(window, activeWindow)
+            else { return false }
+            return true
+        }
         down.flags = .maskCommand
         up.flags = .maskCommand
         down.postToPid(pid)
         up.postToPid(pid)
-        hud.show("Đã chép lời · Dán lại bằng ⌘V", phase: .success)
+        edits = session
+        session?.start()
+        hud.show(result.count > 0 ? "Đã sửa \(result.count) cụm · ⌘V" : "Đã chép lời · Dán lại bằng ⌘V", phase: .success)
     }
 }

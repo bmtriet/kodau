@@ -1,5 +1,20 @@
 # Lịch sử thay đổi của Kodau
 
+## 1.2.0 beta 4 — 12/12/2026
+
+- Thống kê hiển thị riêng chi phí thêm dấu ước tính từ lần đặt lại gần nhất và tổng thực trả từ sao kê Google. Có thể nhập, sửa hoặc xóa số lũy kế bằng VND hoặc USD trên máy. Đặt lại token vẫn giữ số thực trả.
+- Thêm liên kết hướng dẫn tạo khóa Gemini từ hộp nhập API Key và nhắc về phí. Chi phí ước tính chưa bao gồm chép lời.
+- Bộ cài beta chưa ký bằng Developer ID và chưa được Apple công chứng.
+
+## 1.2.0 beta 3 — 12/12/2026
+
+- Thêm bộ cài Universal cho Intel và Apple Silicon, hỗ trợ macOS 14 trở lên. Bộ cài thử nghiệm chưa có chữ ký Developer ID và chưa được Apple công chứng.
+- Thêm mục Giới thiệu koDau và nhà tài trợ trong menu ứng dụng. Chỉ dùng logo đóng gói sẵn.
+- Hướng dẫn nhận lại nguồn nhập sau khi đăng nhập lại.
+
+- Bộ nhớ giọng nói dùng chung cho mọi model. Khi bạn sửa một cụm vừa chép lời trong ô hỗ trợ, Kodau hỏi trước khi ghi nhớ. Có thể thêm, sửa, tìm, xóa, hoàn tác và thử cặp từ trên máy.
+- Xuất hoặc nhập bộ nhớ bằng JSON, xem trước xung đột và tùy chọn tự cập nhật bản sao trong thư mục riêng.
+
 ## 1.1.0 — 12/12/2026
 
 Bản dựng 2 dành cho Kodau và bộ gõ KodauIM trên macOS.
