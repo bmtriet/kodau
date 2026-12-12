@@ -43,7 +43,14 @@ public final class LearningStore: @unchecked Sendable {
         generationLock.unlock()
     }
 
-    public init(databaseURL: URL = AppConfig.databaseFileURL) throws {
+    private var premium: Bool
+
+    public convenience init(databaseURL: URL = AppConfig.databaseFileURL) throws {
+        try self.init(databaseURL: databaseURL, premium: PremiumLicense.isActive)
+    }
+
+    internal init(databaseURL: URL, premium: Bool) throws {
+        self.premium = premium
         self.databaseURL = databaseURL
 
         let isInMemory = databaseURL.path == ":memory:"
@@ -219,6 +226,28 @@ public final class LearningStore: @unchecked Sendable {
             try execLocked("CREATE INDEX IF NOT EXISTS idx_api_usage_timestamp ON api_usage(timestamp);")
             try execLocked("CREATE INDEX IF NOT EXISTS idx_correction_events_created ON correction_events(created_at);")
             try execLocked("CREATE INDEX IF NOT EXISTS idx_correction_events_word ON correction_events(base_word, wrong_surface, right_surface);")
+            // Both the dashboard and the system input method write the same database.
+            // Latch the Free threshold without retaining deleted words or their hashes.
+            let limit = PremiumLicense.freeLimit
+            try execLocked("""
+                CREATE TABLE IF NOT EXISTS word_allowance (
+                    id INTEGER PRIMARY KEY CHECK(id = 1),
+                    used INTEGER NOT NULL,
+                    reached INTEGER NOT NULL
+                );
+                INSERT OR IGNORE INTO word_allowance
+                    SELECT 1, n, n >= \(limit) FROM (SELECT COUNT(DISTINCT base_word) n FROM unigrams);
+                CREATE TRIGGER IF NOT EXISTS allowance_insert AFTER INSERT ON unigrams
+                WHEN NOT EXISTS(SELECT 1 FROM unigrams WHERE base_word=NEW.base_word AND surface<>NEW.surface)
+                BEGIN
+                    UPDATE word_allowance SET used=used+1, reached=MAX(reached, used+1 >= \(limit)) WHERE id=1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS allowance_delete AFTER DELETE ON unigrams
+                WHEN NOT EXISTS(SELECT 1 FROM unigrams WHERE base_word=OLD.base_word)
+                BEGIN
+                    UPDATE word_allowance SET used=MAX(0,used-1) WHERE id=1;
+                END;
+                """)
             renormalizePhraseKeysLocked()
         }
     }
@@ -277,6 +306,38 @@ public final class LearningStore: @unchecked Sendable {
         }
     }
 
+    public var isPremium: Bool { queue.sync { premium } }
+    public var freeLimitReached: Bool { queue.sync { limitedLocked() } }
+
+    public func reloadLicense() {
+        let active = PremiumLicense.isActive
+        queue.sync { premium = active }
+    }
+
+    public func canLearn(_ word: String) -> Bool {
+        let base = VNIEngine.stripDiacritics(word).lowercased()
+        return queue.sync { !limitedLocked() || knownLocked(base) }
+    }
+
+    private func limitedLocked() -> Bool {
+        guard !premium else { return false }
+        return scalarCountLocked("SELECT 1 FROM word_allowance WHERE id=1 AND reached=0;") != 1
+    }
+
+    private func knownLocked(_ base: String) -> Bool {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT 1 FROM unigrams WHERE base_word=? LIMIT 1;", -1, &stmt, nil) == SQLITE_OK else { return false }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, index: 1, value: base)
+        return sqlite3_step(stmt) == SQLITE_ROW
+    }
+
+    private func allowedPhraseLocked(_ clause: String) -> Bool {
+        !limitedLocked() || Self.extractWordTokens(clause).allSatisfy {
+            knownLocked(VNIEngine.stripDiacritics($0.lowercased()))
+        }
+    }
+
     // MARK: - Word-Identity Guards
 
     /// True when `surface` is `base` with (or without) Vietnamese diacritics, i.e. the same word.
@@ -330,6 +391,7 @@ public final class LearningStore: @unchecked Sendable {
 
         queue.sync {
             inTransactionLocked {
+                guard !limitedLocked() || knownLocked(base) else { return }
                 // Unigram = weak global prior only; the user's intent is recorded on the context n-grams below.
                 upsertUnigramLocked(
                     baseWord: base,
@@ -416,6 +478,7 @@ public final class LearningStore: @unchecked Sendable {
 
         queue.sync {
             inTransactionLocked {
+                guard !limitedLocked() || knownLocked(cleanBase) else { return }
                 // Observations and model answers never enter this table. Only the latest
                 // explicit choice in the same context can override an older sentence.
                 if !trimmedPrev1.isEmpty || !nextBase.isEmpty {
@@ -478,7 +541,8 @@ public final class LearningStore: @unchecked Sendable {
                    let correctedClause = fullCorrectedClause?.trimmingCharacters(in: .whitespacesAndNewlines),
                    !rawClause.isEmpty,
                    !correctedClause.isEmpty,
-                   Self.clause(correctedClause, matchesRawClause: rawClause) {
+                   Self.clause(correctedClause, matchesRawClause: rawClause),
+                   allowedPhraseLocked(correctedClause) {
                     let rawNorm = Self.normalizePhraseKey(rawClause)
                     if !rawNorm.isEmpty {
                         upsertPhraseLocked(
@@ -755,7 +819,9 @@ public final class LearningStore: @unchecked Sendable {
     public func recordTypoChoice(typed: String, corrected: String, accepted: Bool) {
         queue.sync {
             let sql = """
-                INSERT INTO typo_choices VALUES (?, ?, ?)
+                INSERT INTO typo_choices SELECT ?1, ?2, ?3
+                WHERE ?3=0 OR ?4=1 OR (SELECT reached FROM word_allowance WHERE id=1)=0
+                      OR EXISTS (SELECT 1 FROM unigrams WHERE base_word=?2)
                 ON CONFLICT(typed, corrected) DO UPDATE SET accepted = excluded.accepted
                 WHERE typo_choices.accepted != 0;
                 """
@@ -765,6 +831,7 @@ public final class LearningStore: @unchecked Sendable {
             bindText(stmt, index: 1, value: typed.lowercased())
             bindText(stmt, index: 2, value: VNIEngine.stripDiacritics(corrected).lowercased())
             sqlite3_bind_int(stmt, 3, accepted ? 1 : 0)
+            sqlite3_bind_int(stmt, 4, premium ? 1 : 0)
             if sqlite3_step(stmt) == SQLITE_DONE { bumpCorrectionGeneration() }
         }
     }
@@ -1515,6 +1582,7 @@ public final class LearningStore: @unchecked Sendable {
         var prev2: String?
         var prev1: String? = Self.sentenceStartToken
         var learnableWordCount = 0
+        var skippedForLimit = false
         // (base, surface) of the previous learnable word, to record right-hand context for it.
         var previousLearnable: (base: String, surface: String)?
 
@@ -1531,6 +1599,14 @@ public final class LearningStore: @unchecked Sendable {
                 prev2 = nil
                 prev1 = nil
                 previousLearnable = nil
+                continue
+            }
+
+            if limitedLocked() && !knownLocked(base) {
+                skippedForLimit = true
+                previousLearnable = nil
+                prev2 = nil
+                prev1 = nil
                 continue
             }
 
@@ -1592,7 +1668,7 @@ public final class LearningStore: @unchecked Sendable {
             prev1 = surface
         }
 
-        if tokens.count >= 2 && tokens.count <= 16 {
+        if !skippedForLimit && tokens.count >= 2 && tokens.count <= 16 && allowedPhraseLocked(trimmed) {
             let rawNorm = Self.normalizePhraseKey(trimmed)
             if !rawNorm.isEmpty {
                 upsertPhraseLocked(
@@ -1798,9 +1874,11 @@ public final class LearningStore: @unchecked Sendable {
     }
 
     private func inTransactionLocked(_ body: () -> Void) {
-        _ = try? execLocked("BEGIN IMMEDIATE;")
+        // Never fall through into autocommit if a concurrent writer owns the lock.
+        guard (try? execLocked("BEGIN IMMEDIATE;")) != nil else { return }
         body()
-        _ = try? execLocked("COMMIT;")
+        do { try execLocked("COMMIT;") }
+        catch { try? execLocked("ROLLBACK;") }
     }
 
     private func execLocked(_ sql: String) throws {

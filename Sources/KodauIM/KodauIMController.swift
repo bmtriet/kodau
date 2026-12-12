@@ -885,6 +885,7 @@ extension KodauIMController {
             guard !runtime.config.protectedWords.contains(where: {
                 EditCorrectionDetector.baseForm($0) == candidate.baseWord
             }) else { return }
+            guard runtime.store.canLearn(candidate.baseWord) else { return }
             let automatic = runtime.config.autoLearnEdits &&
                 EditCorrectionDetector.canLearnAutomatically(original: session.original, edited: edited)
             CorrectionToastController.shared.show(candidate, near: caretRect, automatic: automatic)

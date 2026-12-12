@@ -1,16 +1,16 @@
-# koDau Premium · Đề xuất kích hoạt
+# koDau Premium · Vận hành beta 5
 
-Bản thảo nội bộ ngày 12/12/2026. Chưa thu tiền, phát hành giấy phép hay đổi quyền của bản beta.
+- Free học đến 500 giá trị base_word khác nhau, không tính từ điển có sẵn. Khi đạt ngưỡng, cờ reached được giữ dù xóa dữ liệu học. Không lưu lại từ đã xóa để kiểm soát hạn mức. Bản beta không ngăn việc thay thế cả tệp SQLite hoặc quay về bản cũ.
+- Premium mở học từ gốc mới cho từng Mac bằng chữ ký Ed25519. Mã máy KD- được tạo trên máy từ giá trị băm định danh phần cứng. Người dùng chủ động gửi mã. Không gửi nội dung đã gõ hoặc khóa API.
+- Giá mở bán 79.000 ₫, nội dung kodau-79. Khoản tài trợ 3.000.000 ₫, nội dung kodau-sponsor. Đối soát thủ công qua minhtrietbui@live.com. Chưa có webhook, cổng tự phục vụ, dùng thử hay chuyển máy tự động.
+- Kiểm tra giao dịch đã thực sự ghi có, đúng số tiền và nội dung. Ghi nhận mã giao dịch đã dùng cùng mã máy trong sổ riêng trước khi trả mã. Không lưu dữ liệu khách hàng vào Git. Xác nhận thỏa thuận nhà tài trợ riêng trước khi nhận phí.
+- Máy cấp phép giữ khóa riêng trong Keychain cục bộ, mục com.kodau.issuer.ed25519.v1. Giữ tệp thực thi cấp mã ở nơi riêng. Trước khi đổi máy phải có phương án chuyển khóa an toàn hoặc phát hành phiên bản hỗ trợ thêm khóa xác minh. Không tạo lại khóa mới tùy ý.
+- Từ thư mục dự án trên máy đã thiết lập, chạy `build/KodauIssuer public` để so khóa công khai với PremiumLicense.issuer, sau đó `build/KodauIssuer issue KD-XXXXXXXXXXXXXXXXXXXXXXXX` với mã máy thật. Chỉ gửi chuỗi KDP1. về đúng email của người mua đã đối soát. Không cần chạy init. Nếu cần dựng lại công cụ, dùng `xcrun swiftc -O scripts/PremiumIssuer.swift -o build/KodauIssuer` và ký lại bằng cùng danh tính cục bộ.
+- Người mua vào Từ điển → Kích hoạt Premium → dán mã. Mỗi mã chỉ xác minh được trên máy tương ứng. Giấy phép ngoại tuyến hiện không có cơ chế thu hồi từ xa.
 
-## Phương án đầu tiên
+## Ý tưởng giai đoạn sau, chưa phải điều khoản bán hàng
 
-Một ứng dụng cho cả Free và Premium. Mở app là gõ được. Đề xuất bán Lifetime cho một người dùng trên tối đa hai Mac, giá thử 79.000 ₫ trong 30 ngày mở bán rồi 99.000 ₫. Giữ phí AI tách riêng. Thống nhất một tên Premium cho cả website, biên nhận và app.
 
-- Free giữ Không dấu, VNI, Telex, học từ, hoàn tác, chép lời cơ bản với khóa riêng và quyền xem, sửa, xuất dữ liệu cá nhân.
-- Premium ưu tiên tính năng mới như bộ quy tắc theo ứng dụng, từ điển ngành, nhập hàng loạt và quản lý nhiều bản sao bộ nhớ. Rà lại cam kết với người dùng beta trước khi giới hạn tính năng hiện có.
-- Sponsor là hợp đồng riêng. Có thể cấp năm mã mời độc lập, mỗi người tự nhận một giấy phép. Hiển thị logo theo kỳ tài trợ, không gắn quyền của nhà tài trợ với dữ liệu người dùng.
-
-## Luồng chính
 
 1. Trong bảng điều khiển, khi người dùng chủ động chọn một tiện ích Premium, hiển thị ví dụ đúng ngữ cảnh. Có ba đường ra gồm thử 14 ngày, đã mua và tiếp tục Free. Không mở hộp thoại từ bộ gõ, khi đang gõ hoặc thu âm.
 2. Thử không cần thẻ. Bắt đầu khi người dùng xác nhận, dùng ngày hết hạn đã lưu. Hết thử vẫn xem và xuất dữ liệu. Không tự gia hạn. Với MVP chấp nhận rủi ro cài lại để thử thêm.

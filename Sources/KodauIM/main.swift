@@ -53,6 +53,7 @@ final class KodauIMRuntime {
     }
 
     @objc private func handleConfigNotification() {
+        store.reloadLicense()
         reloadConfig(force: true)
     }
 

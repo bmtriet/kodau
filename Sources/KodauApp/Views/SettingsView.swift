@@ -36,6 +36,7 @@ public struct SettingsView: View {
                 .padding(.horizontal, Space.lg)
             Form {
                 if category == .typing {
+                    Section { LearningPlanView() }
                     typingSection
                     Section {
                         Button { appState.selectedTab = .voice } label: {
@@ -69,7 +70,7 @@ public struct SettingsView: View {
                 appState.refreshStats()
             }
         } message: {
-            Text("Từ vựng, cụm từ và số lượt chuyển đổi sẽ bị xóa vĩnh viễn. API Key được giữ nguyên.")
+            Text("Từ vựng, cụm từ và số lượt chuyển đổi sẽ bị xóa vĩnh viễn. Khóa API và trạng thái đã chạm giới hạn Free được giữ nguyên.")
         }
     }
 

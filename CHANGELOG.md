@@ -1,5 +1,12 @@
 # Lịch sử thay đổi của Kodau
 
+## 1.2.0 beta 5 — 12/12/2026
+
+- Free học tối đa 500 từ gốc cá nhân. Biến thể dấu và chữ hoa không tốn thêm chỗ. Từ đã học, dữ liệu cũ vượt ngưỡng và khả năng gõ, sửa, xuất vẫn được giữ.
+- Dùng chung hạn mức giữa app, bộ gõ và nạp văn bản. Sau khi đạt ngưỡng, xóa từ hay đặt lại không mở thêm lượt học. Bộ nhớ giọng nói riêng không bị xóa.
+- Xem tiến độ ở thanh bên, Từ điển, Thống kê hoặc Cài đặt. Premium cho phép học tiếp bằng mã ký riêng cho Mac, kiểm tra ngoại tuyến.
+- Giá mở bán 79.000 ₫. Đối soát và cấp mã thủ công qua email. Bộ cài beta chưa ký bằng Developer ID và chưa được Apple công chứng.
+
 ## 1.2.0 beta 4 — 12/12/2026
 
 - Thống kê hiển thị riêng chi phí thêm dấu ước tính từ lần đặt lại gần nhất và tổng thực trả từ sao kê Google. Có thể nhập, sửa hoặc xóa số lũy kế bằng VND hoặc USD trên máy. Đặt lại token vẫn giữ số thực trả.

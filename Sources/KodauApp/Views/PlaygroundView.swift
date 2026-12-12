@@ -553,7 +553,9 @@ public struct PlaygroundView: View {
         result = updatedResult
         appState.lastConversion = updatedResult
         selectedWordIndex = nil
-        correctionFeedback = "Đã học “\(chosenWord)”"
+        correctionFeedback = appState.store.canLearn(chosenWord)
+            ? "Đã sửa “\(chosenWord)”"
+            : "Đã sửa. Kích hoạt Premium trong Từ điển để học thêm từ mới."
         appState.refreshStats()
     }
 }

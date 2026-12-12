@@ -65,3 +65,7 @@ dialog{padding:0;overflow:auto;color:white;background:#100e20;border:1px solid #
 .steps .api-note{font-size:.91rem;margin:16px 0;padding:13px 15px;background:linear-gradient(110deg,#8551ed23,#608efe0e);border:1px solid #c1a0ff3b;border-radius:16px}
 .steps .api-note strong{color:#f7f3ff}
 .end .api-note{max-width:620px;margin:22px auto 0;font-size:.94rem}
+
+.offer{display:flex;gap:28px;align-items:center;justify-content:space-between;margin-bottom:100px;padding:clamp(24px,4vw,56px);background:radial-gradient(ellipse at 90% 10%,#893bf347,transparent 65%),#141124;border:1px solid #ba9aff41;border-radius:26px}
+.offer h2{font-size:clamp(28px,3.5vw,50px)}.offer p{max-width:620px;margin-top:14px}.plan-link{margin-top:9px;font-size:.93rem}
+@media(max-width:740px){.offer{align-items:start;flex-direction:column;margin-bottom:62px}}

@@ -1,0 +1,11 @@
+body{background:radial-gradient(ellipse 72% 640px at 56% 130px,#38235591,transparent),var(--bg)}
+.wrap{max-width:1120px}.lead{padding:58px 0 45px;text-align:center}.eyebrow{justify-content:center}.lead h1{font-size:clamp(36px,5.55vw,77px);line-height:1.21}.lead p{max-width:650px;margin:auto;font-size:1.08rem}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}article,.receipt{padding:clamp(20px,2.3vw,32px);border-radius:26px;border:1px solid #ffffff24;background:linear-gradient(130deg,#ffffff0c,#ffffff05)}
+article{display:flex;flex-direction:column;align-items:flex-start;gap:20px}article h2{font-size:1.45rem}small{font:500 12px Be,sans-serif;color:#dbc4ff;letter-spacing:0;display:inline-block}article p{flex:1}strong{font-size:clamp(26px,2.5vw,38px);letter-spacing:-.04em}.highlight{background:linear-gradient(135deg,#8c52e24d,#2a2142);border-color:#bda2ff91;box-shadow:0 8px 64px #8e44e726}.sub{text-align:center;padding:26px 0 68px}
+main a:not(.btn,.qr){text-decoration:underline;text-underline-offset:4px;color:#d2bbff;overflow-wrap:anywhere}
+.payment{display:grid;grid-template-columns:1fr 365px;align-items:center;gap:7%;padding:70px 0;border-top:1px solid var(--line)}.payment .eyebrow{justify-content:flex-start}h2{font-size:clamp(28px,3.1vw,44px);margin-bottom:16px}article h2{margin:0}.notice{background:#ffb2660c;color:#ffdeb8;border:1px solid #e6b27545;border-radius:16px;padding:16px}
+ol{color:var(--muted);padding-left:22px}li{margin:16px 0;padding-left:5px}li::marker{color:#bd9fff}b{color:white}#sponsor .btn{margin:24px 0}
+.receipt{text-align:center}.receipt h3{margin:0 0 18px;font-size:1.2rem}.receipt p{margin:6px 0;font-size:.92rem}.receipt>a:last-child{display:inline-block;margin-top:12px;font-size:.9rem}
+.qr{position:relative;display:block;width:min(100%,282px);aspect-ratio:1;overflow:hidden;margin:0 auto 20px;border-radius:13px;background:white}.qr img{width:192%;height:auto;max-width:none;position:absolute;left:-46%;top:-113%}
+.help{max-width:800px;margin:0 auto 80px;padding-top:26px}
+@media(max-width:900px){.plans{grid-template-columns:1fr}article{gap:12px}.payment{grid-template-columns:1fr;gap:25px;padding:40px 0}.receipt{width:min(100%,382px);margin:auto}.lead{padding-top:28px}.sub{padding-bottom:36px}}

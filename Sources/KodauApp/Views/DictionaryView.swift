@@ -27,6 +27,7 @@ public struct DictionaryView: View {
     public var body: some View {
         PageScaffold("Từ điển", subtitle: subtitle) {
             VStack(spacing: 0) {
+                LearningPlanView().kodauCard().padding(.horizontal, Space.lg).padding(.bottom, Space.sm)
                 controls
                     .padding(.horizontal, Space.lg)
                     .padding(.bottom, Space.sm)
@@ -38,6 +39,7 @@ public struct DictionaryView: View {
             }
         }
         .onAppear {
+            appState.refreshStats()
             reloadData()
         }
         .onChange(of: searchText) { _, _ in
@@ -54,7 +56,7 @@ public struct DictionaryView: View {
     private var subtitle: String {
         let count = section == .words ? entries.count : phrases.count
         let noun = section == .words ? "từ" : "cụm từ"
-        return "\(count) \(noun) đã học, lưu cục bộ trên máy bạn."
+        return "Đang hiển thị \(count) \(noun) trên máy bạn."
     }
 
     // MARK: - Controls
@@ -84,6 +86,7 @@ public struct DictionaryView: View {
                 .controlSize(.small)
 
                 Button {
+                    appState.refreshStats()
                     reloadData()
                 } label: {
                     Image(systemName: "arrow.clockwise")
@@ -253,12 +256,16 @@ public struct DictionaryView: View {
                 .buttonStyle(.bordered)
 
                 Button {
+                    let before = appState.store.fetchStats().uniqueWordsLearned
                     let count = appState.store.importCorpus(importCorpusText)
                     importCorpusText = ""
                     showImportSheet = false
                     reloadData()
                     appState.refreshStats()
-                    statusBanner = "Đã học \(count) đơn vị từ vựng/ngữ cảnh."
+                    let added = max(0, appState.stats.uniqueWordsLearned - before)
+                    statusBanner = appState.store.freeLimitReached
+                        ? "Thêm \(added) từ gốc. Đã đạt giới hạn Free. Kích hoạt Premium để tiếp tục học từ mới."
+                        : "Đã xử lý \(count) đoạn, thêm \(added) từ gốc."
                 } label: {
                     Text("Nạp & học")
                 }

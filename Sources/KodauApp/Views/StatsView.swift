@@ -23,6 +23,7 @@ public struct StatsView: View {
                 VStack(alignment: .leading, spacing: Space.md) {
                     heroCard
                     secondaryMetrics
+                    LearningPlanView().kodauCard()
                     GeminiTotalsView(estimateVND: formatVND(summaryFor(.allTime).costVND),
                                      estimateUSD: formatUSD(summaryFor(.allTime).costUSD))
                     geminiCard

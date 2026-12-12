@@ -39,7 +39,15 @@ public struct DashboardView: View {
             HStack(spacing: 9) {
                 if expanded {
                     AuraArtwork(orbOnly: true, animated: false).frame(width: 42,height: 42)
-                    Text("Kodau").font(.system(size: 24, weight: .bold, design: .rounded)).tracking(-0.55)
+                    Button { appState.selectedTab = .dictionary } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Kodau").font(.system(size: 22, weight: .bold, design: .rounded)).tracking(-0.55)
+                            let full = appState.store.freeLimitReached
+                            Text(appState.store.isPremium ? "Premium" : full ? "Free · Đã đầy" :
+                                "Free · \(appState.stats.uniqueWordsLearned)/\(PremiumLicense.freeLimit)")
+                                .font(.system(size: 11, weight: .semibold)).foregroundStyle(full ? Color.orange : Aura.ice)
+                        }
+                    }.buttonStyle(.plain).help("Xem giới hạn học từ và kích hoạt Premium")
                     Spacer()
                 }
                 Button { withAnimation(reduce ? nil : .easeInOut(duration: 0.18)) { expanded.toggle() } } label: {

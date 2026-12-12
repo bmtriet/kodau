@@ -10,7 +10,7 @@
 <meta property="og:image" content="https://kodau.mttp.com.vn/assets/poster.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06050e"><link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/be700.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="assets/phim.webp" as="image">
-<link rel="stylesheet" href="style.css?v=4"><script defer src="engine.js"></script><script defer src="site.js"></script>
+<link rel="stylesheet" href="style.css?v=5"><script defer src="engine.js"></script><script defer src="site.js"></script>
 </head><body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.05.4c.25 1.48-.44 3.2-1.25 4.16-.9 1.1-2.4 1.94-3.93 1.8-.16-1.43.53-3.01 1.38-4 .94-1.08 2.5-1.87 3.8-1.96ZM20.9 8.5c-3.69 2.22-3.52 7.08.55 8.74-.49 1.49-1.13 2.79-2.03 4-1.13 1.54-2.17 2.66-3.97 2.1-1.54-.48-2.74-1.31-5.45-.18-1.83.75-2.76.42-4.3-1.52C2.27 17.25.71 10.84 4.62 7.82 6.33 6.5 8.09 6.14 10.4 7.1c1.97.82 2.1.5 4.3-.21 2.47-.81 4.81-.34 6.2 1.61Z"/></symbol>
@@ -72,8 +72,10 @@
 <div id="dictate" hidden><video muted playsinline preload="none" poster="assets/aura.webp" src="assets/aura.mp4" aria-label="Minh họa khung chép lời"></video><div><kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>D</kbd></div><button data-film="16" class="btn film"><svg><use href="#play"/></svg>Xem thao tác</button></div>
 <img id="memory" src="assets/memory.webp" alt="Cài đặt Bộ nhớ giọng nói với ví dụ ClipBo" hidden loading="lazy">
 </div></div></section>
+<section class="wrap offer"><div><div class="eyebrow">Free &amp; Premium</div><h2>500 từ đầu tiên miễn phí.</h2><p>Vẫn gõ bình thường khi đầy. Mở giới hạn học từ mới với Premium trọn đời, giá mở bán 79.000 ₫.</p></div><a class="btn primary" href="premium.html">Xem các gói</a></section>
 <section id="hoi-dap" class="wrap block reveal"><div><div class="eyebrow">Hỏi đáp</div><h2>Trước khi cài.</h2></div>
 <div class="answers">
+<details><summary>Free học được bao nhiêu từ?</summary><p>Free học tối đa 500 từ gốc cá nhân. “Bán” và “bạn” dùng chung một chỗ. Khi đã đầy, bạn vẫn gõ được và dùng toàn bộ từ cũ. Xóa dữ liệu không đặt lại hạn mức đã đạt. <a href="premium.html">Xem Free và Premium</a>.</p></details>
 <details><summary>Tôi có cần tạo khóa Gemini API không?</summary><p>Để thêm dấu hoặc chép lời bằng Gemini, bạn cần khóa riêng từ Google AI Studio. <a href="gemini.html">Xem cách tạo khóa và kết nối koDau</a>. Nếu chỉ gõ VNI, Telex hoặc dùng từ điển ngoại tuyến, bạn có thể bỏ qua.</p></details>
 <details><summary>Dùng Gemini có mất phí không?</summary><p>Tùy mô hình và dự án, Google có thể áp dụng hạn mức miễn phí hoặc tính phí. Thống kê trong koDau tách chi phí thêm dấu ước tính và tổng thực trả bạn nhập từ sao kê. <a href="gemini.html#chi-phi">Xem cách đối chiếu với Google</a>.</p></details>
 <details><summary>Khóa không hoạt động hoặc bị lộ thì sao?</summary><p>Kiểm tra quyền dự án, mô hình và hạn mức. Nếu khóa bị lộ, hãy thu hồi ngay trong Google AI Studio và thay khóa trong app bằng ⌘K. <a href="gemini.html#faq">Tra cứu lỗi thường gặp</a>.</p></details>
@@ -85,17 +87,19 @@
 </div></section>
 <section class="end"><div class="wrap"><img src="assets/mark.svg" width="62" height="62" alt=""><h2>Thử viết theo cách của bạn.</h2><button data-install class="btn install"><svg><use href="#apple"/></svg>Tải cho Mac</button><p class="api-note">Muốn thêm dấu hoặc chép lời bằng Gemini? <a href="gemini.html">Tạo khóa API của bạn</a>.</p></div></section>
 </main>
-<section id="dong-hanh" class="wrap partners"><h2>Đồng hành cùng koDau</h2><p>Nhà tài trợ được giới thiệu tại đây và trong mục Giới thiệu của ứng dụng. Logo chỉ xuất hiện ở hai vị trí này.</p></section><footer class="wrap"><a class="logo" href="#top"><img src="assets/mark.svg" width="29" height="29" alt="">koDau</a><span>© 2026 koDau</span><a href="#hoi-dap">Hỏi đáp</a><a href="gemini.html">Tạo khóa Gemini</a><button data-film>Phim hướng dẫn</button></footer>
+<section id="dong-hanh" class="wrap partners"><h2>Đồng hành cùng koDau</h2><p>Nhà tài trợ được giới thiệu tại đây và trong mục Giới thiệu của ứng dụng. Logo chỉ xuất hiện ở hai vị trí này.</p><a href="premium.html#sponsor">Xem gói tài trợ</a></section><footer class="wrap"><a class="logo" href="#top"><img src="assets/mark.svg" width="29" height="29" alt="">koDau</a><span>© 2026 koDau</span><a href="premium.html">Free &amp; Premium</a><a href="gemini.html">Tạo khóa Gemini</a><button data-film>Phim hướng dẫn</button></footer>
 <dialog id="movie" aria-label="Phim hướng dẫn koDau"><div class="dialogbar"><b>koDau trên macOS</b><button class="round close" aria-label="Đóng"><svg><use href="#close"/></svg></button></div>
 <video playsinline controls preload="none" src="assets/koDau.mp4" poster="assets/poster.jpg"><track kind="captions" srclang="vi" src="assets/vi.vtt" label="Tiếng Việt"></video>
 <div class="chapters"><button data-seek="0">Không dấu</button><button data-seek="7.2">VNI</button><button data-seek="11.6">Telex</button><button data-seek="16">Chép lời</button><button data-seek="21.4">Bộ nhớ</button></div></dialog>
 <dialog id="setup" aria-labelledby="installtitle"><div class="dialogbar"><b>koDau cho macOS 14+</b><button class="round close" aria-label="Đóng"><svg><use href="#close"/></svg></button></div>
-<div class="steps"><h2 id="installtitle">koDau 1.2.0 · Beta 4</h2>
-<p>macOS 14 trở lên · Apple Silicon và Intel · 5.8 MB</p>
+<div class="steps"><h2 id="installtitle">koDau 1.2.0 · Beta 5</h2>
+<p>macOS 14 trở lên · Apple Silicon và Intel · 5.9 MB</p>
+<p class="plan-link">Free học 500 từ gốc · <a href="premium.html">Premium 79.000 ₫ trọn đời</a></p>
 <p class="api-note"><strong>Dùng Gemini cần khóa API riêng.</strong> Tạo khóa trên Google AI Studio rồi dán vào ứng dụng koDau. Google có thể tính phí. Gõ ngoại tuyến không cần khóa.<br><a href="gemini.html" target="_blank" rel="noopener">Hướng dẫn tạo khóa Gemini ↗</a></p>
 <p class="notice"><strong>Bộ cài beta chưa ký bằng Developer ID và chưa được Apple công chứng.</strong> macOS có thể chặn cài đặt. Nếu bị chặn, hãy chờ bản đã ký và giữ nguyên cài đặt bảo mật.</p>
-<a class="btn primary" href="assets/koDau-1.2.0-beta.4-universal.pkg" download>Tải bản thử nghiệm .pkg</a>
-<p class="verify"><a href="assets/koDau-1.2.0-beta.4-universal.pkg.sha256" download>Tải mã SHA-256</a></p>
+<a class="btn primary" href="assets/koDau-1.2.0-beta.5-universal.pkg" download>Tải bản thử nghiệm .pkg</a>
+<p class="verify"><a href="assets/koDau-1.2.0-beta.5-universal.pkg.sha256" download>Tải mã SHA-256</a></p>
+<details><summary>Bản beta 5 có gì mới?</summary><p>Free học 500 từ gốc. Sau khi đầy, koDau vẫn giữ từ đã học. Vào Từ điển → Kích hoạt Premium để mở giới hạn học từ mới.</p></details>
 <details><summary>Bản beta 4 có gì mới?</summary><p>Mục Thống kê hiển thị riêng chi phí thêm dấu ước tính và tổng tiền bạn nhập từ sao kê Google. Trong cửa sổ nhập khóa Gemini (⌘K), bạn có thể mở thẳng hướng dẫn tạo khóa.</p></details>
 <details><summary>Hướng dẫn cài đặt</summary><ol><li>Lưu công việc và thoát Kodau. Nếu đã dùng <code>make install</code>, tránh cài thêm bản toàn máy cùng lúc.</li>
 <li>Mở tệp .pkg và làm theo trình cài đặt. Cần quyền quản trị viên. Sau khi cài, đăng xuất rồi đăng nhập lại.</li>

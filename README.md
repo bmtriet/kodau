@@ -4,11 +4,15 @@
 
 [Lịch sử thay đổi](CHANGELOG.md) · [Bộ cài cho Mac](https://kodau.mttp.com.vn/#tai-ve) · [Hướng dẫn Gemini](https://kodau.mttp.com.vn/gemini.html)
 
-## 1.2.0 beta 4
+## 1.2.0 beta 5
+
+- [Free và Premium](https://kodau.mttp.com.vn/premium.html) dùng chung bộ cài. Free học 500 từ gốc, sau đó giữ dữ liệu và dừng học từ gốc mới. Premium kích hoạt theo máy. Không bao gồm phí API.
+- Thông tin đối soát và công cụ cấp mã nằm trong [hướng dẫn nội bộ](docs/PREMIUM.md).
+
+### Các tính năng từ beta 4
 
 - Trong **Thống kê**, chi phí ước tính dựa trên token thêm dấu, chưa gồm chép lời. Dùng **Nhập tổng đã trả** để ghi riêng tổng lũy kế từ sao kê Google bằng VND hoặc USD. Dữ liệu lưu trên máy.
 - **Giọng nói** cho phép sửa, kiểm tra, xuất và nhập bộ nhớ dùng chung cho các mô hình chép lời.
-- [Đề xuất Premium nội bộ](docs/PREMIUM.md) đang trong giai đoạn thiết kế. Bản beta chưa nhận thanh toán hay yêu cầu kích hoạt.
 - Trang tĩnh trong `website/` phục vụ tại `https://kodau.mttp.com.vn/`. Khi phát hành, sao chép nội dung thư mục này sang vùng chuẩn bị. Thêm các tệp .pkg và .pkg.sha256 từ `build/packages/` vào `assets/` của vùng chuẩn bị. Giữ tệp cũ cho các liên kết đã chia sẻ, kiểm tra SHA-256 và các liên kết trước khi chuyển phiên bản. Chỉ công khai vùng chuẩn bị, giữ riêng mã nguồn Swift và tài liệu nội bộ.
 
 ## Video giới thiệu
