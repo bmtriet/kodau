@@ -74,3 +74,29 @@ dialog{padding:0;overflow:auto;color:white;background:#100e20;border:1px solid #
 .editor.inline-mode .spark,.editor.inline-mode>div:last-child{display:none}
 .editor.inline-mode>div:first-child{border:0;padding-bottom:0}
 .editor.inline-mode textarea{color:#ece3ff}
+
+/* Chép lời */
+.hero h1{font-size:clamp(34px,4.75vw,67px);line-height:1.2}
+.pitch p strong{font-weight:600;color:#ece2ff;white-space:nowrap}
+#chep-loi{scroll-margin-top:110px;display:flex;align-items:center;gap:7px}
+#chep-loi svg{width:18px;height:18px}
+.switch button{white-space:nowrap}
+.voice-pair{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%;padding:36px 4% 22px}
+.voice-pair>div:first-child{text-align:center}
+.voice-pair video{display:block;margin:12px auto 0;width:min(100%,400px);aspect-ratio:544/172;mask-image:radial-gradient(ellipse closest-side,black 78%,transparent 116%)}
+.voice-text{padding:22px 0;min-width:0}
+#transcript{font-size:clamp(21px,2.1vw,31px);line-height:1.48;font-weight:500;letter-spacing:-.025em;min-height:2.96em;color:#e5ccff}
+#transcript:after{content:"";display:inline-block;height:1em;width:2px;background:#d6adff;margin-left:3px;vertical-align:-.13em;box-shadow:0 0 12px #bd91ff}
+#transcript.listening{color:#b3abcd}
+#voice-demo a{color:#d4b9ff}
+#voice-demo a:hover{text-decoration:underline}
+@media(max-width:870px){.switch button{padding-inline:13px}.voice-pair{padding-inline:0}}
+@media(max-width:740px){
+ .hero h1{font-size:clamp(27px,9vw,58px)}
+ .switch button{padding-inline:clamp(5px,1.95vw,13px)}
+ .voice-pair{grid-template-columns:1fr;gap:8px;text-align:center;padding:22px 0 14px}
+ .voice-text{padding:8px 0 0}
+ .voice-pair video{max-width:330px;margin-top:6px}
+ #voice-demo a{display:inline-block;padding-top:6px}
+}
+@media(max-width:440px){#chep-loi svg{display:none}.switch{font-size:clamp(11px,3.33vw,13px)}.voice-pair kbd{font-size:.82rem;padding:4px 8px}}

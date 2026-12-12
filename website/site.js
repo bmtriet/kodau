@@ -53,13 +53,14 @@ new IntersectionObserver(([e])=>{onscreen=e.isIntersecting;run()}).observe(intro
 addEventListener('pointermove',e=>{x=e.clientX/innerWidth-.5;y=e.clientY/innerHeight-.5},{passive:true})
 document.addEventListener('visibilitychange',run)
 new ResizeObserver(size).observe(canvas)
-const box=$('#type'),out=$('#result'),cursor=$('#caret'),board=$('.board'),modes=all('.switch button')
+const box=$('#type'),out=$('#result'),cursor=$('#caret'),board=$('.board'),modes=all('.switch button:not(#chep-loi)')
 let composingWord=null
 let mode=0,loop=0,reset=0,step=0,sample=0,custom=false,lit
 const sets=[['Toi yeu tieng Viet','Hom nay troi dep qua','Hen ban di ca phe','Toi di lam va review code','Chao ban, toi muon ban cai ban'],['tie6ng1 Vie6t5','To6i ye6u tie6ng1 Vie6t5','Xin cha2o ba5n','Bo65 go4 tie6ng1 Vie6t5'],['tieengs Vieetj','Tooi yeeu tieengs Vieetj','Xin chaof banj','Booj gox tieengs Vieetj']]
 const hints=['Thử “xin chao Viet Nam” hoặc nhập câu của bạn. Vốn từ mẫu có giới hạn.','Gõ tie6ng1 Vie6t5 để viết “tiếng Việt”.','Gõ tieengs Vieetj để viết “tiếng Việt”.']
 const measurer=document.createElement('canvas').getContext('2d')
 function redraw(){
+ if(showingVoice)return
  box.style.height='auto';box.style.height=box.scrollHeight+'px'
  out.textContent=mode?'':box.value?koDauDemo(box.value,0):'…'
  let s=getComputedStyle(box)
@@ -75,6 +76,7 @@ function light(c){
 }
 function stop(){clearTimeout(loop);cursor.hidden=true;lit?.classList.remove('lit')}
 function play(first=false){
+ if(showingVoice)return
  stop();custom=false;composingWord=null
  const str=sets[mode][sample];step=first||still?str.length:0
  function write(){
@@ -89,7 +91,20 @@ function play(first=false){
  write()
 }
 function next(){sample=(sample+1)%sets[mode].length;play()}
+const voiceTab=$('#chep-loi'),voiceDemo=$('#voice-demo'),voiceClip=$('#voice-demo video')
+const phrases=[$('#transcript').textContent,'Mở ClipBo.','Gửi em bản thiết kế koDau nhé.']
+let showingVoice=true,phrase=0
+function switchToVoice(voice){
+ stop()
+ showingVoice=voice
+ voiceTab.setAttribute('aria-pressed',voice)
+ voiceDemo.hidden=!voice
+ $('#typing-demo').hidden=voice
+ if(voice)modes.forEach(b=>b.setAttribute('aria-pressed',false))
+ runAura()
+}
 function change(m){
+ switchToVoice(false)
  mode=m;sample=0;composingWord=null
  $('.editor').classList.toggle('inline-mode',m!==0)
  $('.editor label').firstChild.textContent=m?'Gõ trực tiếp ':'Bạn gõ '
@@ -104,7 +119,13 @@ function change(m){
  if(custom){redraw()}else play(m===0)
 }
 modes.forEach((b,i)=>b.onclick=()=>change(i))
-$('#replay').onclick=next
+voiceTab.onclick=()=>switchToVoice(true)
+$('#replay').onclick=()=>{
+ if(!showingVoice)return next()
+ phrase=(phrase+1)%phrases.length
+ voiceClip.currentTime=0
+ runAura()
+}
 function enter(){
  if(!custom){stop();custom=true;box.select()}
 }
@@ -129,12 +150,53 @@ function composeAtCaret(e){
 box.oncompositionstart=()=>{composingWord=null}
 box.onblur=()=>{composingWord=null}
 box.oninput=e=>{stop();custom=true;composeAtCaret(e);redraw();light(e.data?.slice(-1))}
-$('#try').onclick=e=>{e.preventDefault();$('#go-thu').scrollIntoView({block:'center'});box.focus({preventScroll:true});box.select()}
+$('#try').onclick=e=>{e.preventDefault();if(showingVoice)change(0);$('#go-thu').scrollIntoView({block:'center'});box.focus({preventScroll:true});box.select()}
 box.onkeydown=e=>{if(e.key==='Escape'){box.blur();play(true)}}
 window.addEventListener('resize',redraw)
 document.fonts.ready.then(redraw)
 const aura=$('#dictate video')
-function runAura(){if(still||$('#dictate').hidden||document.hidden)aura.pause();else{aura.loop=true;aura.play().catch(()=>{})}}
+const visibleVideos=new Set()
+const observer=new IntersectionObserver(entries=>{
+ for(const e of entries){
+  if(e.isIntersecting)visibleVideos.add(e.target)
+  else visibleVideos.delete(e.target)
+ }
+ runAura()
+})
+function renderTranscript(){
+ const ready=still||voiceClip.error||voiceClip.currentTime>=4.1
+ const text=ready?phrases[phrase]:'Đang nghe…'
+ const result=$('#transcript')
+ if(result.textContent!==text)result.textContent=text
+ result.classList.toggle('listening',!ready)
+}
+voiceClip.ontimeupdate=()=>{
+ // Leave the finished sentence on screen long enough to read it.
+ const rate=voiceClip.currentTime>=4.1 ? 0.35 : 1
+ if(voiceClip.playbackRate!==rate)voiceClip.playbackRate=rate
+ renderTranscript()
+}
+voiceClip.onerror=renderTranscript
+function runAura(){
+ renderTranscript()
+ for(const video of [voiceClip,aura]){
+  if(still||document.hidden||$('dialog[open]')||!visibleVideos.has(video)||
+     (video===voiceClip?!showingVoice:$('#dictate').hidden)){
+   video.pause()
+  }else{
+   video.loop=true
+   video.play().catch(e=>{
+    if(video===voiceClip&&e.name!=='AbortError'){
+     $('#transcript').textContent=phrases[phrase]
+     $('#transcript').classList.remove('listening')
+    }
+   })
+  }
+ }
+}
+observer.observe(voiceClip)
+observer.observe(aura)
+document.addEventListener('visibilitychange',runAura)
 function update(){
  root.classList.toggle('static',still)
  motion.title=still?'Bật chuyển động':'Dừng chuyển động';motion.setAttribute('aria-label',motion.title)
@@ -144,7 +206,13 @@ function update(){
 }
 motion.onclick=()=>{still=!still;update()}
 reduce.onchange=e=>{still=e.matches;update()}
-size();change(0);update()
+function openTab(hash){
+ if(hash==='#go-thu'&&showingVoice)change(0)
+ if(hash==='#chep-loi'&&!showingVoice)switchToVoice(true)
+}
+for(const link of all('nav a'))link.onclick=()=>openTab(link.hash)
+addEventListener('hashchange',()=>openTab(location.hash))
+size();openTab(location.hash);update()
 const menu=$('#menu'),burger=$('#burger')
 function menuOpen(show){menu.classList.toggle('open',show);burger.setAttribute('aria-expanded',show)}
 burger.onclick=()=>menuOpen(!menu.classList.contains('open'))
@@ -158,7 +226,7 @@ all('#choices button').forEach(btn=>btn.onclick=()=>{
 })
 const clip=$('#movie video')
 function seek(s){clip.currentTime=Number(s);clip.play().catch(()=>{})}
-function show(dialog){dialog.showModal();stop();aura.pause()}
+function show(dialog){dialog.showModal();stop();runAura()}
 all('[data-film]').forEach(b=>b.onclick=()=>{show($('#movie'));seek(b.dataset.film||0)})
 all('[data-install]').forEach(b=>b.onclick=()=>show($('#setup')))
 all('[data-seek]').forEach(b=>b.onclick=()=>seek(b.dataset.seek))

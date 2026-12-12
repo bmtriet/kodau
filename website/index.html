@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>koDau — Bộ gõ tiếng Việt không dấu cho macOS</title>
-<meta name="description" content="Gõ không dấu, viết xen tiếng Anh, chép lời và dạy koDau cách bạn dùng từ. Thử ngay ba kiểu gõ Không dấu, VNI và Telex.">
+<title>koDau — Chép lời và gõ tiếng Việt không dấu trên macOS</title>
+<meta name="description" content="Đọc để koDau chép lời ngay tại con trỏ trên Mac. Gõ không dấu và dạy koDau cách bạn dùng từ. Thử ngay ba kiểu gõ Không dấu, VNI và Telex.">
 <link rel="canonical" href="https://kodau.mttp.com.vn/">
 <meta property="og:type" content="website"><meta property="og:locale" content="vi_VN">
-<meta property="og:url" content="https://kodau.mttp.com.vn/"><meta property="og:title" content="koDau — Gõ không dấu. Vẫn trọn ý.">
-<meta property="og:description" content="Bộ gõ tiếng Việt cho Mac. Gõ thử Không dấu, VNI và Telex ngay trong trình duyệt.">
-<meta property="og:image" content="https://kodau.mttp.com.vn/assets/poster.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://kodau.mttp.com.vn/"><meta property="og:title" content="koDau — Đọc không cần gõ. Gõ không cần dấu.">
+<meta property="og:description" content="Chép lời ngay tại con trỏ trên Mac. Gõ thử Không dấu, VNI và Telex ngay trong trình duyệt.">
+<meta property="og:image" content="https://kodau.mttp.com.vn/assets/poster.jpg?v=voice"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06050e"><link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/be700.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="assets/phim.webp" as="image">
-<link rel="stylesheet" href="style.css?v=5-inline"><script defer src="engine.js"></script><script defer src="site.js?v=5-inline"></script>
+<link rel="stylesheet" href="style.css?v=voice"><script defer src="engine.js"></script><script defer src="site.js?v=voice"></script>
 </head><body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.05.4c.25 1.48-.44 3.2-1.25 4.16-.9 1.1-2.4 1.94-3.93 1.8-.16-1.43.53-3.01 1.38-4 .94-1.08 2.5-1.87 3.8-1.96ZM20.9 8.5c-3.69 2.22-3.52 7.08.55 8.74-.49 1.49-1.13 2.79-2.03 4-1.13 1.54-2.17 2.66-3.97 2.1-1.54-.48-2.74-1.31-5.45-.18-1.83.75-2.76.42-4.3-1.52C2.27 17.25.71 10.84 4.62 7.82 6.33 6.5 8.09 6.14 10.4 7.1c1.97.82 2.1.5 4.3-.21 2.47-.81 4.81-.34 6.2 1.61Z"/></symbol>
@@ -24,7 +24,7 @@
 </svg>
 <header><div class="wrap nav">
 <a class="logo" href="#top"><img src="assets/mark.svg" width="38" height="38" alt="">koDau</a>
-<nav id="menu"><a class="active" href="#top">Tổng quan</a><a href="#go-thu">Gõ thử</a><a href="#tinh-nang">Tính năng</a><a href="#hoi-dap">Hỏi đáp</a></nav>
+<nav id="menu"><a href="#chep-loi">Chép lời</a><a href="#go-thu">Gõ thử</a><a href="#tinh-nang">Tính năng</a><a href="#hoi-dap">Hỏi đáp</a></nav>
 <div class="right"><button id="motion" class="round" title="Dừng chuyển động" aria-label="Dừng chuyển động"><svg><use href="#pause"/></svg></button>
 <button data-install class="install btn"><svg><use href="#apple"/></svg>Tải cho Mac</button>
 <button id="burger" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg><path d="M3 8h18M3 16h18"/></svg></button></div>
@@ -34,11 +34,11 @@
 <div class="ambient"></div><canvas id="dust" aria-hidden="true"></canvas>
 <div class="wrap hero">
 <div class="pitch">
-<div class="tag"><svg><use href="#board"/></svg>Bộ gõ tiếng Việt cho macOS</div>
-<h1>Gõ không dấu.<br><span>Vẫn trọn ý.</span></h1>
-<p>koDau tự thêm dấu theo ngữ cảnh, giữ nguyên tiếng Anh và học từ những lần bạn sửa.</p>
-<div class="actions"><a class="btn primary" id="try" href="#go-thu"><svg><use href="#board"/></svg>Gõ thử ngay</a>
-<button class="btn film" data-film><svg><use href="#play"/></svg>Xem cách dùng</button></div>
+<div class="tag"><svg><use href="#wave"/></svg>Bộ gõ và chép lời tiếng Việt cho Mac</div>
+<h1>Đọc không cần gõ.<br><span>Gõ không cần dấu.</span></h1>
+<p>Giữ <strong>Control + Option + D</strong> và nói. Thả phím, koDau chép lời ngay tại con trỏ. Khi bạn gõ, koDau tự thêm dấu theo ngữ cảnh.</p>
+<div class="actions"><button class="btn primary" data-film="0"><svg><use href="#play"/></svg>Xem chép lời</button>
+<a class="btn film" id="try" href="#go-thu"><svg><use href="#board"/></svg>Gõ thử ngay</a></div>
 </div>
 <div class="sculpture" aria-hidden="true"><div class="light"></div>
 <div class="keys"><div class="key mainKey"></div><div class="key keyD"></div><div class="key keyO"></div></div>
@@ -47,8 +47,18 @@
 <section id="go-thu" class="wrap">
 <div class="console">
 <div class="tools"><div class="lights" aria-hidden="true"><b></b><b></b><b></b></div>
-<div class="switch" role="group" aria-label="Kiểu gõ"><button aria-pressed="true">Không dấu</button><button aria-pressed="false">VNI</button><button aria-pressed="false">Telex</button></div>
+<div class="switch" role="group" aria-label="Trải nghiệm koDau"><button id="chep-loi" aria-pressed="true" aria-controls="voice-demo"><svg><use href="#wave"/></svg>Chép lời</button><button aria-pressed="false">Không dấu</button><button aria-pressed="false">VNI</button><button aria-pressed="false">Telex</button></div>
 <button id="replay" class="round" title="Thử câu mẫu khác" aria-label="Thử câu mẫu khác"><svg><use href="#repeat"/></svg></button></div>
+<div id="voice-demo">
+<div class="voice-pair">
+<div><span class="label">Giữ phím và nói</span>
+<div><kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>D</kbd></div>
+<video muted playsinline preload="none" poster="assets/aura.webp" src="assets/aura.mp4" aria-label="Mô phỏng sóng âm của koDau"></video></div>
+<div class="voice-text"><span class="label">Thả phím để chép lời</span>
+<p id="transcript">Hẹn anh lúc 9 giờ sáng mai nhé.</p></div></div>
+<div class="help"><span>Minh họa trên web, không thu âm.</span><a href="gemini.html">Cách kết nối Gemini để chép lời trên Mac →</a></div>
+</div>
+<div id="typing-demo" hidden>
 <div class="editor">
 <div><label for="type">Bạn gõ <svg viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></svg></label>
 <div class="editline"><textarea rows="1" spellcheck="false" maxlength="150" autocomplete="off" autocapitalize="off" id="type" placeholder="Nhập câu của bạn…">hom nay troi dep qua</textarea><span id="caret" aria-hidden="true"></span></div></div>
@@ -56,25 +66,26 @@
 <div><span class="label">koDau thêm dấu</span><output for="type" id="result">hôm nay trời đẹp quá</output></div>
 </div>
 <div class="board" aria-hidden="true"></div>
-<div class="help"><span id="tip">Bấm vào câu bên trái để gõ thử.</span><span>Bản mô phỏng chạy trên trình duyệt.</span></div>
+<div class="help"><span id="tip">Bấm vào câu bên trái để gõ thử.</span><span>Bản mô phỏng chạy trên trình duyệt.</span></div></div>
 </div></section>
 <section id="tinh-nang" class="wrap block reveal">
 <div class="eyebrow"><svg><use href="#shine"/></svg>Tính năng</div>
 <h2>Mỗi người một cách viết.</h2>
 <div class="explore">
 <div id="choices">
-<button aria-expanded="true" aria-controls="smart"><strong>Hiểu cả câu Việt – Anh</strong><span>Trong “hôm nay tôi đi làm và review code Swift”, koDau thêm dấu phần tiếng Việt và giữ nguyên các từ tiếng Anh. Nhấn ⌥1 đến ⌥5 để chọn gợi ý khác.</span></button>
-<button aria-expanded="false" aria-controls="dictate"><strong>Đọc thay vì gõ</strong><span>Giữ Control + Option + D để nói, thả tay để chép lời. Bạn cũng có thể bấm một lần để bắt đầu và một lần nữa để dừng.</span></button>
+<button aria-expanded="true" aria-controls="dictate"><strong>Chép lời · Dictation</strong><span>Giữ Control + Option + D để nói, thả tay để chép lời. Bạn cũng có thể bấm một lần để bắt đầu và một lần nữa để dừng.</span></button>
+<button aria-expanded="false" aria-controls="smart"><strong>Hiểu cả câu Việt – Anh</strong><span>Trong “hôm nay tôi đi làm và review code Swift”, koDau thêm dấu phần tiếng Việt và giữ nguyên các từ tiếng Anh. Nhấn ⌥1 đến ⌥5 để chọn gợi ý khác.</span></button>
 <button aria-expanded="false" aria-controls="memory"><strong>Nhớ cách bạn sửa</strong><span>Đổi “clip bò” thành “ClipBo” rồi chọn Ghi nhớ khi koDau hỏi. Lần sau, koDau áp dụng cách viết ấy cho cùng cụm từ. Xuất bộ nhớ để mang sang Mac khác.</span></button>
 </div>
 <div class="visual">
-<img id="smart" src="assets/smart.webp" alt="Màn hình Gõ thử của koDau tự thêm dấu cho câu có cả tiếng Anh" loading="lazy">
-<div id="dictate" hidden><video muted playsinline preload="none" poster="assets/aura.webp" src="assets/aura.mp4" aria-label="Minh họa khung chép lời"></video><div><kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>D</kbd></div><button data-film="16" class="btn film"><svg><use href="#play"/></svg>Xem thao tác</button></div>
+<img hidden id="smart" src="assets/smart.webp" alt="Màn hình Gõ thử của koDau tự thêm dấu cho câu có cả tiếng Anh" loading="lazy">
+<div id="dictate"><video muted playsinline preload="none" poster="assets/aura.webp" src="assets/aura.mp4" aria-label="Minh họa khung chép lời"></video><div><kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>D</kbd></div><button data-film="0" class="btn film"><svg><use href="#play"/></svg>Xem thao tác</button></div>
 <img id="memory" src="assets/memory.webp" alt="Cài đặt Bộ nhớ giọng nói với ví dụ ClipBo" hidden loading="lazy">
 </div></div></section>
 <section class="wrap offer"><div><div class="eyebrow">Free &amp; Premium</div><h2>500 từ đầu tiên miễn phí.</h2><p>Vẫn gõ bình thường khi đầy. Mở giới hạn học từ mới với Premium trọn đời, giá mở bán 79.000 ₫.</p></div><a class="btn primary" href="premium.html">Xem các gói</a></section>
 <section id="hoi-dap" class="wrap block reveal"><div><div class="eyebrow">Hỏi đáp</div><h2>Trước khi cài.</h2></div>
 <div class="answers">
+<details><summary>Làm sao để đọc thay cho gõ?</summary><p>Trên Mac, kết nối koDau với <a href="gemini.html">khóa API Gemini</a>, cho phép dùng mic và đặt con trỏ vào ô nhập văn bản. Giữ Control + Option + D khi nói rồi thả ra. Để rảnh tay, bấm tổ hợp này một lần để bắt đầu và bấm lần nữa để dừng. Chép lời cần mạng.</p></details>
 <details><summary>Free học được bao nhiêu từ?</summary><p>Free học tối đa 500 từ gốc cá nhân. “Bán” và “bạn” dùng chung một chỗ. Khi đã đầy, bạn vẫn gõ được và dùng toàn bộ từ cũ. Xóa dữ liệu không đặt lại hạn mức đã đạt. <a href="premium.html">Xem Free và Premium</a>.</p></details>
 <details><summary>Tôi có cần tạo khóa Gemini API không?</summary><p>Để thêm dấu hoặc chép lời bằng Gemini, bạn cần khóa riêng từ Google AI Studio. <a href="gemini.html">Xem cách tạo khóa và kết nối koDau</a>. Nếu chỉ gõ VNI, Telex hoặc dùng từ điển ngoại tuyến, bạn có thể bỏ qua.</p></details>
 <details><summary>Dùng Gemini có mất phí không?</summary><p>Tùy mô hình và dự án, Google có thể áp dụng hạn mức miễn phí hoặc tính phí. Thống kê trong koDau tách chi phí thêm dấu ước tính và tổng thực trả bạn nhập từ sao kê. <a href="gemini.html#chi-phi">Xem cách đối chiếu với Google</a>.</p></details>
@@ -89,8 +100,8 @@
 </main>
 <section id="dong-hanh" class="wrap partners"><h2>Đồng hành cùng koDau</h2><p>Nhà tài trợ được giới thiệu tại đây và trong mục Giới thiệu của ứng dụng. Logo chỉ xuất hiện ở hai vị trí này.</p><a href="premium.html#sponsor">Xem gói tài trợ</a></section><footer class="wrap"><a class="logo" href="#top"><img src="assets/mark.svg" width="29" height="29" alt="">koDau</a><span>© 2026 koDau</span><a href="premium.html">Free &amp; Premium</a><a href="gemini.html">Tạo khóa Gemini</a><button data-film>Phim hướng dẫn</button></footer>
 <dialog id="movie" aria-label="Phim hướng dẫn koDau"><div class="dialogbar"><b>koDau trên macOS</b><button class="round close" aria-label="Đóng"><svg><use href="#close"/></svg></button></div>
-<video playsinline controls preload="none" src="assets/koDau.mp4?v=inline" poster="assets/poster.jpg"><track kind="captions" srclang="vi" src="assets/vi.vtt?v=inline" label="Tiếng Việt"></video>
-<div class="chapters"><button data-seek="0">Không dấu</button><button data-seek="7.2">VNI</button><button data-seek="11.6">Telex</button><button data-seek="16">Chép lời</button><button data-seek="21.4">Bộ nhớ</button></div></dialog>
+<video playsinline controls preload="none" src="assets/koDau.mp4?v=voice" poster="assets/poster.jpg?v=voice"><track kind="captions" srclang="vi" src="assets/vi.vtt?v=voice" label="Tiếng Việt"></video>
+<div class="chapters"><button class="active" data-seek="0">Chép lời</button><button data-seek="5.4">Không dấu</button><button data-seek="12.6">VNI</button><button data-seek="17">Telex</button><button data-seek="21.4">Bộ nhớ</button></div></dialog>
 <dialog id="setup" aria-labelledby="installtitle"><div class="dialogbar"><b>koDau cho macOS 14+</b><button class="round close" aria-label="Đóng"><svg><use href="#close"/></svg></button></div>
 <div class="steps"><h2 id="installtitle">koDau 1.2.0 · Beta 5</h2>
 <p>macOS 14 trở lên · Apple Silicon và Intel · 5.9 MB</p>
