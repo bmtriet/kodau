@@ -13,7 +13,7 @@
 
 - Trong **Thống kê**, chi phí ước tính dựa trên token thêm dấu, chưa gồm chép lời. Dùng **Nhập tổng đã trả** để ghi riêng tổng lũy kế từ sao kê Google bằng VND hoặc USD. Dữ liệu lưu trên máy.
 - **Giọng nói** cho phép sửa, kiểm tra, xuất và nhập bộ nhớ dùng chung cho các mô hình chép lời.
-- Trang tĩnh trong `website/` phục vụ tại `https://kodau.mttp.com.vn/`. Khi phát hành, sao chép nội dung thư mục này sang vùng chuẩn bị. Thêm các tệp .pkg và .pkg.sha256 từ `build/packages/` vào `assets/` của vùng chuẩn bị. Giữ tệp cũ cho các liên kết đã chia sẻ, kiểm tra SHA-256 và các liên kết trước khi chuyển phiên bản. Chỉ công khai vùng chuẩn bị, giữ riêng mã nguồn Swift và tài liệu nội bộ.
+- Trang tĩnh trong `website/` phục vụ tại `https://kodau.mttp.com.vn/`. Khi phát hành, sao chép nội dung thư mục này sang vùng chuẩn bị. Chỉ đưa bộ cài .pkg hiện hành và tệp .pkg.sha256 tương ứng từ `build/packages/` vào `assets/`. Đối chiếu SHA-256 và kiểm tra nút tải trước khi phát hành. Sau khi chuyển phiên bản, gỡ các bộ cài cũ cùng mã băm khỏi các thư mục phát hành trên VPS. Kiểm tra URL cũ trả 404 hoặc 410 và URL mới tải được đúng tệp. Chỉ công khai vùng chuẩn bị, giữ riêng mã nguồn Swift và tài liệu nội bộ.
 
 ## Video giới thiệu
 
