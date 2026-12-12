@@ -10,7 +10,7 @@
 <meta property="og:image" content="https://kodau.mttp.com.vn/assets/poster.jpg?v=voice"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06050e"><link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/be700.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="assets/phim.webp" as="image">
-<link rel="stylesheet" href="style.css?v=voice"><script defer src="engine.js"></script><script defer src="site.js?v=voice"></script>
+<link rel="stylesheet" href="style.css?v=author"><script defer src="engine.js"></script><script defer src="site.js?v=voice"></script>
 </head><body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.05.4c.25 1.48-.44 3.2-1.25 4.16-.9 1.1-2.4 1.94-3.93 1.8-.16-1.43.53-3.01 1.38-4 .94-1.08 2.5-1.87 3.8-1.96ZM20.9 8.5c-3.69 2.22-3.52 7.08.55 8.74-.49 1.49-1.13 2.79-2.03 4-1.13 1.54-2.17 2.66-3.97 2.1-1.54-.48-2.74-1.31-5.45-.18-1.83.75-2.76.42-4.3-1.52C2.27 17.25.71 10.84 4.62 7.82 6.33 6.5 8.09 6.14 10.4 7.1c1.97.82 2.1.5 4.3-.21 2.47-.81 4.81-.34 6.2 1.61Z"/></symbol>
@@ -24,7 +24,7 @@
 </svg>
 <header><div class="wrap nav">
 <a class="logo" href="#top"><img src="assets/mark.svg" width="38" height="38" alt="">koDau</a>
-<nav id="menu"><a href="#chep-loi">Chép lời</a><a href="#go-thu">Gõ thử</a><a href="#tinh-nang">Tính năng</a><a href="#hoi-dap">Hỏi đáp</a></nav>
+<nav id="menu"><a href="#chep-loi">Chép lời</a><a href="#go-thu">Gõ thử</a><a href="#tinh-nang">Tính năng</a><a href="goc-nhin-tac-gia.html">Tác giả</a><a href="#hoi-dap">Hỏi đáp</a></nav>
 <div class="right"><button id="motion" class="round" title="Dừng chuyển động" aria-label="Dừng chuyển động"><svg><use href="#pause"/></svg></button>
 <button data-install class="install btn"><svg><use href="#apple"/></svg>Tải cho Mac</button>
 <button id="burger" class="round" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg><path d="M3 8h18M3 16h18"/></svg></button></div>
@@ -82,6 +82,19 @@
 <div id="dictate"><video muted playsinline preload="none" poster="assets/aura.webp" src="assets/aura.mp4" aria-label="Minh họa khung chép lời"></video><div><kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>D</kbd></div><button data-film="0" class="btn film"><svg><use href="#play"/></svg>Xem thao tác</button></div>
 <img id="memory" src="assets/memory.webp" alt="Cài đặt Bộ nhớ giọng nói với ví dụ ClipBo" hidden loading="lazy">
 </div></div></section>
+<section id="goc-nhin" class="wrap" aria-labelledby="author-title">
+<div>
+<div class="eyebrow">Góc nhìn tác giả</div>
+<h2 id="author-title">Tôi muốn sửa một lần,<br><span>rồi cứ thế mà gõ.</span></h2>
+<p>Tôi có thể biết hàng chục nghìn từ. Nhưng trong một ngày làm việc, có bao nhiêu từ tôi thật sự dùng?</p>
+<a href="goc-nhin-tac-gia.html">Đọc bài và xem thử nghiệm trên 243 câu <span aria-hidden="true">→</span></a>
+</div>
+<div class="contexts" aria-label="Ba cách thêm dấu cho chữ ban">
+<div class="stem">ban</div>
+<svg aria-hidden="true" viewBox="0 0 100 160" preserveAspectRatio="none"><path d="M0 80C52 80 43 10 100 10M0 80H100M0 80C52 80 43 150 100 150"/></svg>
+<div class="meanings"><span>chào <b>bạn</b></span><span>đặt <b>bàn</b></span><span><b>bán</b> hàng</span></div>
+</div>
+</section>
 <section class="wrap offer"><div><div class="eyebrow">Free &amp; Premium</div><h2>500 từ đầu tiên miễn phí.</h2><p>Vẫn gõ bình thường khi đầy. Mở giới hạn học từ mới với Premium trọn đời, giá mở bán 79.000 ₫.</p></div><a class="btn primary" href="premium.html">Xem các gói</a></section>
 <section id="hoi-dap" class="wrap block reveal"><div><div class="eyebrow">Hỏi đáp</div><h2>Trước khi cài.</h2></div>
 <div class="answers">
