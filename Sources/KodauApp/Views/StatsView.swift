@@ -18,7 +18,7 @@ public struct StatsView: View {
     public init() {}
 
     public var body: some View {
-        PageScaffold("Thống kê", subtitle: "Mức độ độc lập offline và chi phí Gemini.") {
+        PageScaffold("Thống kê", subtitle: "Chi phí thêm dấu, chưa gồm chép lời.") {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     heroCard
@@ -66,7 +66,7 @@ public struct StatsView: View {
             HStack(alignment: .top, spacing: Space.lg) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text("\(offlineShare)")
+                        Text("\(offlineShare)").foregroundStyle(Aura.spectrum)
                             .font(Typography.hero)
                             .monospacedDigit()
                         Text("%")
@@ -100,7 +100,7 @@ public struct StatsView: View {
                             .tint(isOffline ? Color.green : Color.accentColor)
                         Text("Tiến độ lên Giai đoạn 4")
                             .font(Typography.caption)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Aura.dim)
                     }
                     .padding(.top, Space.xxs)
                 }
@@ -128,7 +128,7 @@ public struct StatsView: View {
                 HStack(spacing: Space.xs) {
                     Text("Gần nhất")
                         .font(Typography.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Aura.dim)
                     Text(last.convertedText)
                         .font(Typography.caption)
                         .foregroundStyle(.secondary)
@@ -136,11 +136,11 @@ public struct StatsView: View {
                     Spacer(minLength: Space.xs)
                     Text(last.source.label)
                         .font(Typography.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Aura.dim)
                 }
             }
         }
-        .kodauCard(padding: Space.md + 2)
+        .padding(20).auraPanel(18, highlight: true)
     }
 
     @ViewBuilder
@@ -155,7 +155,7 @@ public struct StatsView: View {
             Button("Chuyển sang 100% Offline") {
                 appState.switchToOfflineOnly()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(AuraButton(compact: true))
             .help("Không gọi API nữa — chỉ dùng bộ nhớ cục bộ.")
         }
     }
@@ -185,7 +185,8 @@ public struct StatsView: View {
 
     private func metricCard(title: String, value: Int, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
+            Label(title, systemImage: title == "Từ vựng" ? "book" : title == "Cụm từ" ? "quote.bubble" : "graduationcap")
+                .foregroundStyle(title == "Từ vựng" ? Aura.ice : title == "Cụm từ" ? Aura.lilac : Aura.rose)
                 .font(Typography.caption)
                 .foregroundStyle(.secondary)
             Text("\(value)")
@@ -193,7 +194,7 @@ public struct StatsView: View {
                 .monospacedDigit()
             Text(detail)
                 .font(Typography.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Aura.dim)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
@@ -212,7 +213,7 @@ public struct StatsView: View {
 
         return VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.xs) {
-                Text("Gemini")
+                Label("Gemini",systemImage:"sparkles").foregroundStyle(Aura.iris)
                     .font(Typography.section)
 
                 Text(appState.config.geminiModel)
@@ -222,12 +223,12 @@ public struct StatsView: View {
                     .truncationMode(.middle)
 
                 Button("Đổi") {
-                    appState.selectedTab = .settings
+                    appState.showAPIKeyDialog = true
                 }
                 .buttonStyle(.borderless)
                 .font(Typography.caption)
                 .foregroundStyle(.secondary)
-                .help("Đổi API Key và model trong Cài đặt")
+                .help("Đổi khóa và model thêm dấu")
 
                 Spacer(minLength: Space.xs)
 
@@ -334,7 +335,7 @@ public struct StatsView: View {
                 .minimumScaleFactor(0.7)
             Text(detail)
                 .font(Typography.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Aura.dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -365,7 +366,7 @@ public struct StatsView: View {
             } else {
                 Text("Không giới hạn")
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
             }
         }
     }
@@ -406,7 +407,7 @@ public struct StatsView: View {
                         Text("\(formatInt(bucket.totalTokens)) tok")
                             .font(Typography.caption)
                             .monospacedDigit()
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Aura.dim)
                             .frame(width: 84, alignment: .trailing)
                     }
                 }
@@ -456,7 +457,7 @@ public struct StatsView: View {
                 HStack {
                     Text("USD / 1M token — vào · ra")
                         .font(Typography.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Aura.dim)
                     Spacer()
                 }
                 .padding(.top, Space.xxs)

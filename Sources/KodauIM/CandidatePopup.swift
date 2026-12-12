@@ -38,11 +38,12 @@ final class CandidatePopupController {
         let hudView = CandidateHUDView(
             presentation: presentation,
             onSelect: { [weak self] candidate in
-                self?.hide()
+                // A manual selection switches the same panel to the undo state.
+                if presentation.manualSuggestion == nil { self?.hide() }
                 self?.onSelectCandidate?(candidate)
             },
             onUndo: { [weak self] in
-                self?.hide()
+                if presentation.manualSuggestion == nil { self?.hide() }
                 self?.onUndo?()
             },
             onExpand: { [weak self] in
@@ -61,7 +62,7 @@ final class CandidatePopupController {
 
         let hostingView = NSHostingView(rootView: hudView)
         let fittingSize = hostingView.fittingSize
-        let width = max(320, min(fittingSize.width + 8, 720))
+        let width = max(presentation.manualSuggestion == nil ? 320 : 190, min(fittingSize.width + 8, 720))
         let height = max(46, fittingSize.height)
 
         let panel = ensurePanel()
@@ -70,7 +71,14 @@ final class CandidatePopupController {
 
         if let screen = screen(for: caretRect) ?? NSScreen.main ?? NSScreen.screens.first {
             let visible = screen.visibleFrame
-            panel.setFrameOrigin(NSPoint(x: visible.midX - (width / 2.0), y: visible.minY + 42.0))
+            var origin = NSPoint(x: visible.midX - width / 2, y: visible.minY + 42)
+            if presentation.manualSuggestion != nil, let caret = caretRect, caret != .zero,
+               visible.intersects(caret.insetBy(dx: -1, dy: -1)) {
+                origin.x = min(max(visible.minX + 8, caret.minX - 48), visible.maxX - width - 8)
+                let below = caret.minY - height - 8
+                origin.y = below >= visible.minY ? below : min(visible.maxY - height - 8, caret.maxY + 8)
+            }
+            panel.setFrameOrigin(origin)
         }
 
         panel.alphaValue = 1.0
@@ -166,17 +174,15 @@ private struct CandidateHUDView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            headerChip
-
-            Divider()
-                .frame(height: 14)
-
-            candidatesSection
-
-            Divider()
-                .frame(height: 14)
-
-            actionsSection
+            if let suggestion = presentation.manualSuggestion {
+                manualControls(suggestion)
+            } else {
+                headerChip
+                Divider().frame(height: 14)
+                candidatesSection
+                Divider().frame(height: 14)
+                actionsSection
+            }
 
             Button {
                 onClose()
@@ -191,14 +197,39 @@ private struct CandidateHUDView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(
-            Capsule()
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-        )
+        .modifier(AuraCorrectionSurface())
         .padding(4)
         .onHover { hovering in
             onHover(hovering)
+        }
+    }
+
+    @ViewBuilder
+    private func manualControls(_ suggestion: ManualSuggestion) -> some View {
+        Image(systemName: suggestion.accepted ? "checkmark.circle.fill" : "sparkles")
+            .foregroundStyle(AuraCorrectionSurface.ice)
+        if suggestion.accepted {
+            Text(suggestion.replacement).font(.system(size: 13, weight: .semibold))
+            Button(action: onUndo) {
+                Text("Hoàn tác  ⌥Esc").font(.system(size: 11, weight: .medium))
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(.white.opacity(0.12), in: Capsule())
+            }.buttonStyle(.plain)
+        } else {
+            Text(suggestion.typed).font(.system(size: 12)).foregroundStyle(.secondary)
+            Image(systemName: "arrow.right").font(.system(size: 10))
+            Button { onSelect(suggestion.replacement) } label: {
+                HStack(spacing: 7) {
+                    Text(suggestion.replacement).font(.system(size: 13, weight: .semibold))
+                    Text("⌥1").font(.system(size: 10, weight: .bold)).opacity(0.7)
+                }
+                .padding(.horizontal, 11).padding(.vertical, 5)
+                .foregroundStyle(Color(red: 0.04, green: 0.08, blue: 0.2))
+                .background(LinearGradient(colors: [AuraCorrectionSurface.ice, .init(red: 0.72, green: 0.75, blue: 1)],
+                                           startPoint: .leading, endPoint: .trailing), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .help("Chọn từ này (⌥1). Gõ tiếp để giữ nguyên.")
         }
     }
 
@@ -329,5 +360,24 @@ private struct CandidateHUDView: View {
             Color.primary.opacity(0.05),
             in: Capsule()
         )
+    }
+}
+
+// Shared by both non-activating panels. No animation timer on the input method's event loop.
+struct AuraCorrectionSurface: ViewModifier {
+    static let ice = Color(red: 0.49, green: 0.94, blue: 0.96)
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+        content
+            .foregroundStyle(.white)
+            .environment(\.colorScheme, .dark)
+            .background(LinearGradient(colors: [
+                Color(red: 0.07, green: 0.19, blue: 0.27), Color(red: 0.08, green: 0.10, blue: 0.20),
+                Color(red: 0.18, green: 0.13, blue: 0.30)
+            ], startPoint: .topLeading, endPoint: .bottomTrailing), in: shape)
+            .overlay(shape.strokeBorder(LinearGradient(colors: [
+                Self.ice.opacity(0.85), .white.opacity(0.12), .purple.opacity(0.85)
+            ], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
     }
 }

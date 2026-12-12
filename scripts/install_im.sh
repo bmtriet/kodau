@@ -12,6 +12,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+source "${SCRIPT_DIR}/version.sh"
 BUILD_DIR="${PROJECT_ROOT}/build"
 
 IM_NAME="KodauIM"
@@ -113,7 +114,7 @@ swiftc "${MENU_ICON_SRC}" -framework AppKit -o "${MENU_ICON_BIN}"
 rm -f "${MENU_ICON_SRC}" "${MENU_ICON_BIN}"
 
 echo "==> Writing InputMethodKit Info.plist & localized names..."
-cat > "${IM_CONTENTS}/Info.plist" <<'PLIST'
+cat > "${IM_CONTENTS}/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -133,9 +134,9 @@ cat > "${IM_CONTENTS}/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${KODAU_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${KODAU_BUILD}</string>
     <key>InputMethodConnectionName</key>
     <string>KodauIM_Connection</string>
     <key>InputMethodServerControllerClass</key>

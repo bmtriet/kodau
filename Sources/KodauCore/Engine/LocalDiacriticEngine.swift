@@ -275,12 +275,24 @@ public final class LocalDiacriticEngine: Sendable {
         // 3. Contextual Viterbi beam decoding over Vietnamese tokens (preserving English code-switching tokens)
         // No preceding text = start of sentence/clause: decode after the `<s>` pseudo-word so sentence-initial
         // corrections the user taught are recalled in that same position (context, not global replace).
-        let decodeOutput = decodeWithViterbi(
+        var decodeOutput = decodeWithViterbi(
             tokenInfos: tokenInfos,
             contextPrev2: contextWords.prev2,
             contextPrev1: contextWords.prev1 ?? LearningStore.sentenceStartToken,
             typoIndices: typoIndices
         )
+
+        // Resolve a change of mind even when the previous choice has accumulated a larger count.
+        for i in tokenInfos.indices {
+            let info = tokenInfos[i]
+            guard info.treatAsVietnamese, !info.alreadyAccented else { continue }
+            let p1 = i > 0 ? decodeOutput.chosenSurfaces[i - 1] : contextWords.prev1
+            let p2 = i > 1 ? decodeOutput.chosenSurfaces[i - 2] : (i == 1 ? contextWords.prev1 : contextWords.prev2)
+            let next = i + 1 < tokenInfos.count ? tokenInfos[i + 1].base : nil
+            if let word = store.explicitSurface(prev2: p2, prev1: p1, baseWord: info.base, nextBase: next) {
+                decodeOutput.chosenSurfaces[i] = word
+            }
+        }
 
         // 4. Reconstruct output preserving exact whitespace, punctuation, and user casing
         var reconstructed = ""
@@ -373,7 +385,13 @@ public final class LocalDiacriticEngine: Sendable {
             return nil
         }
 
-        let casedRestored = applyPhraseCasing(fromOriginal: matchCore, toRestored: match.restored)
+        // A candidate pick saves a snapshot of the clause, but confirms only the chosen word.
+        // Reconcile subsequent retypes before constructing both the text and the candidate list.
+        let recalled = match.userCorrected
+            ? store.enforceUserVerifiedChoices(in: match.restored, precedingContext: precedingContextForRecall,
+                                               explicitOnly: true).text
+            : match.restored
+        let casedRestored = applyPhraseCasing(fromOriginal: matchCore, toRestored: recalled)
 
         // A remembered phrase that only came from a model answer must not override what the user explicitly
         // taught for one of its words in this context (e.g. Gemini stored `đang bài thôi`, the user then picked
@@ -439,7 +457,8 @@ public final class LocalDiacriticEngine: Sendable {
                     result.append(seg.raw)
                 } else {
                     let target = restoredWords[seg.wordIndex].raw
-                    result.append(VietnamesePhonology.preserveCasing(from: seg.raw, to: target))
+                    result.append(VNIEngine.containsVietnameseDiacritics(seg.raw)
+                        ? seg.raw : VietnamesePhonology.preserveCasing(from: seg.raw, to: target))
                 }
             }
             return result
@@ -853,7 +872,7 @@ public final class LocalDiacriticEngine: Sendable {
     }
 
     private struct DecodeOutput {
-        let chosenSurfaces: [String]
+        var chosenSurfaces: [String]
         let stepDiagnostics: [StepDiagnostic]
     }
 

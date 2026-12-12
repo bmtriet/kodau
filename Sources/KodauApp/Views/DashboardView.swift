@@ -1,107 +1,134 @@
 import SwiftUI
 import KodauCore
 
-/// Main Dashboard window using macOS native `NavigationSplitView`.
 public struct DashboardView: View {
     @EnvironmentObject private var appState: AppState
+    @State private var expanded = true
+    @State private var hover: DashboardTab?
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     public init() {}
 
     public var body: some View {
-        NavigationSplitView {
-            sidebarContent
-                .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 230)
-        } detail: {
+        HStack(spacing: 0) {
+            sidebar
             VStack(spacing: 0) {
                 if let attention = attentionCallout {
-                    CalloutBanner(
-                        icon: attention.icon,
-                        title: attention.title,
-                        message: attention.message,
-                        actionTitle: attention.actionTitle,
-                        action: attention.action
-                    )
-                    .padding(.horizontal, Space.lg)
-                    .padding(.top, Space.sm)
+                    CalloutBanner(icon: attention.icon, title: attention.title, message: attention.message,
+                                  actionTitle: attention.actionTitle, action: attention.action)
+                        .padding(.horizontal, Space.lg).padding(.top, 6)
                     danglingInputSourceError
                 }
-
                 detailTabContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: 1200, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity)
             }
+            .padding(.bottom, 4)
         }
-        .frame(minWidth: 900, minHeight: 600)
+        .background(AuraBackdrop())
+        .preferredColorScheme(.dark)
+        .tint(Color(hex: 0x8681FC))
+        .frame(minWidth: 898, minHeight: 560)
         .sheet(isPresented: $appState.showAPIKeyDialog) {
-            APIKeyDialogView()
-                .environmentObject(appState)
+            APIKeyDialogView().environmentObject(appState).auraSheet()
         }
     }
 
-    // MARK: - Sidebar
-
-    private var sidebarContent: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: Space.xs) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(Color.accentColor)
-                    .frame(width: 22, height: 22)
-                    .overlay(
-                        Text("K")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                    )
-
-                Text("Kodau")
-                    .font(.system(size: 14, weight: .semibold))
-
-                Spacer(minLength: 0)
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                if expanded {
+                    AuraArtwork(orbOnly: true, animated: false).frame(width: 42,height: 42)
+                    Text("Kodau").font(.system(size: 24, weight: .bold, design: .rounded)).tracking(-0.55)
+                    Spacer()
+                }
+                Button { withAnimation(reduce ? nil : .easeInOut(duration: 0.18)) { expanded.toggle() } } label: {
+                    Image(systemName: "sidebar.left").font(.system(size: 15)).foregroundStyle(Aura.muted)
+                        .frame(width: 30,height: 32).contentShape(Rectangle())
+                }.buttonStyle(.plain).help(expanded ? "Thu gọn thanh bên" : "Mở thanh bên")
             }
-            .padding(.horizontal, Space.md)
-            .padding(.top, Space.md)
-            .padding(.bottom, Space.xs)
-
-            List(DashboardTab.allCases, selection: $appState.selectedTab) { tab in
-                Label(tab.title, systemImage: tab.iconName)
-                    .tag(tab)
+            .frame(maxWidth: .infinity).frame(height: 48)
+            .padding(.horizontal, 6).padding(.top, 17).padding(.bottom, 31)
+            ForEach(DashboardTab.allCases) { tab in
+                if tab == .stats || tab == .settings {
+                    Rectangle().fill(.white.opacity(0.09)).frame(height: 1).padding(.horizontal, 10).padding(.vertical, 14)
+                }
+                navigationItem(tab).padding(.vertical, 2)
             }
-            .listStyle(.sidebar)
-
-            Divider()
-
-            modeSwitcherFooter
-                .padding(.horizontal, Space.sm)
-                .padding(.vertical, Space.sm)
-        }
-    }
-
-    private var modeSwitcherFooter: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            HStack(spacing: Space.xxs) {
-                ForEach(TypingMode.allCases) { mode in
-                    let active = appState.config.typingMode == mode
-                    Button {
-                        appState.setMode(mode)
-                    } label: {
-                        Text(mode.shortBadge)
-                            .font(Typography.captionMedium)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
-                            .background(
-                                active ? Color.accentColor : Color.primary.opacity(0.06),
-                                in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                            )
-                            .foregroundStyle(active ? Color.white : Color.primary)
+            Spacer(minLength: 8)
+            if expanded {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("Bộ gõ").font(Typography.bodySemibold)
+                        Spacer()
+                        Text("⌃ ⇧ Space").font(Typography.caption).foregroundStyle(Aura.muted)
                     }
-                    .buttonStyle(.plain)
-                    .help(mode.displayName)
+                    HStack(spacing: 2) {
+                        ForEach(TypingMode.allCases) { mode in
+                            let selected = appState.config.typingMode == mode
+                            Button { appState.setMode(mode) } label: {
+                                Text(mode.shortBadge).font(.system(size: 11.5, weight: .semibold))
+                                    .foregroundStyle(selected ? Color.white : Aura.muted)
+                                    .frame(maxWidth: .infinity, minHeight: 28)
+                                    .background {
+                                        if selected {
+                                            RoundedRectangle(cornerRadius: 8).fill(Aura.button)
+                                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.27)))
+                                        }
+                                    }.contentShape(Rectangle())
+                            }.buttonStyle(.plain).help(mode.displayName)
+                        }
+                    }.padding(3).background(Aura.well, in: RoundedRectangle(cornerRadius: 11))
+                    HStack(spacing: 7) {
+                        let on = appState.config.isInputEnabled && (appState.kodauIMStatus == .active || appState.isInterceptorRunning)
+                        Circle().fill(on ? Aura.mint : Aura.dim).frame(width: 7, height: 7)
+                            .shadow(color: on ? Aura.mint : .clear, radius: 4)
+                        Text(on ? "Đang hoạt động" : (appState.config.isInputEnabled ? "Chưa kích hoạt" : "Đã tắt bộ gõ"))
+                            .font(Typography.caption).foregroundStyle(Aura.muted)
+                    }
+                }
+                .padding(12).auraPanel(16).padding(.bottom, 17)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(width: expanded ? 220 : 82)
+        .frame(maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(hex:0x10192F),Color(hex:0x0C1021),Color(hex:0x151630)],
+            startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
+        .overlay(alignment: .trailing) { Rectangle().fill(.white.opacity(0.085)).frame(width: 1).ignoresSafeArea() }
+    }
+
+    private func navigationItem(_ tab: DashboardTab) -> some View {
+        let selected = appState.selectedTab == tab
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        return Button { appState.selectedTab = tab } label: {
+            HStack(spacing: 12) {
+                Image(systemName: tab.iconName).font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(selected ? Aura.ice : Aura.muted).frame(width: 21)
+                    .shadow(color: selected ? Aura.ice.opacity(0.58) : .clear, radius: 7)
+                if expanded {
+                    Text(tab.title).font(.system(size: 14, weight: selected ? .semibold : .medium))
+                        .foregroundStyle(selected || hover == tab ? .white : Color(hex:0xC7CDE2))
+                    Spacer(minLength: 0)
+                    if tab == .voice { Text("⌃⌥D").font(Typography.caption).foregroundStyle(Aura.dim) }
                 }
             }
-
-            Text("⌃⇧Space")
-                .font(Typography.caption)
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.horizontal, expanded ? 14 : 0)
+            .frame(maxWidth: .infinity, minHeight: 43)
+            .background {
+                if selected {
+                    shape.fill(LinearGradient(colors: [Color(hex:0x20486C),Color(hex:0x342F6E),Color(hex:0x3F295A)],
+                        startPoint: .leading, endPoint: .trailing))
+                        .overlay(shape.strokeBorder(Aura.spectrum.opacity(0.53)))
+                        .shadow(color: Color.indigo.opacity(0.20), radius: 12, y: 4)
+                } else {
+                    shape.fill(.white.opacity(hover == tab ? 0.07 : 0))
+                }
+            }.contentShape(shape)
         }
+        .buttonStyle(.plain).help(tab.title).accessibilityLabel(tab.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { inside in hover = inside ? tab : nil }
     }
 
     // MARK: - Attention callout (only when something needs action)
@@ -185,6 +212,8 @@ public struct DashboardView: View {
         switch appState.selectedTab {
         case .typing:
             PlaygroundView()
+        case .voice:
+            VoiceSettings(voice: appState.voice)
         case .dictionary:
             DictionaryView()
         case .stats:

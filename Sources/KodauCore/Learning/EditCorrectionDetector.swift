@@ -170,6 +170,17 @@ public enum EditCorrectionDetector {
         )
     }
 
+    /// Only a directly observed change of accents with unchanged neighbours can skip confirmation.
+    /// A journal match, selection without context or partly replaced word always requires a decision.
+    public static func canLearnAutomatically(original: WordAtCursor?, edited: WordAtCursor?) -> Bool {
+        guard let original, let edited,
+              original.word.allSatisfy(\.isLetter), edited.word.allSatisfy(\.isLetter),
+              original.prevWords == edited.prevWords, original.nextWord == edited.nextWord,
+              !edited.prevWords.isEmpty || edited.nextWord != nil,
+              candidate(original: original, edited: edited) != nil else { return false }
+        return true
+    }
+
     /// ASCII lowercase base form (`Bạn` → `ban`).
     public static func baseForm(_ word: String) -> String {
         VNIEngine.stripDiacritics(word).lowercased()

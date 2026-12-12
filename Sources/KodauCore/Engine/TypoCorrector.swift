@@ -26,9 +26,9 @@ struct TypoCorrector {
               !protected.contains(lower), !Self.abbreviations.contains(lower),
               !SeedLexicon.englishWords.contains(lower),
               !VietnamesePhonology.isValidVietnameseSyllable(lower),
-              // A word Kodau merely saw once or twice may itself be a past typo ("khogn" got learned from an
-              // uncorrected message); only a confirmed or frequently used spelling counts as a real word.
-              !store.unigramCandidates(for: lower).contains(where: { $0.userVerified || $0.count >= 3 }),
+              // Repetition is not consent: only an explicit choice, protected word or
+              // lexical evidence should block a fix. A dropped correction can recur indefinitely.
+              !store.unigramCandidates(for: lower).contains(where: { $0.userVerified }),
               // Vietnamese has no z/w/f/j onset: such words are teencode ("zui", "wa") or foreign, not typos.
               let first = lower.first, !"zwfj".contains(first) else { return nil }
         // Only fix toward Vietnamese, and only inside Vietnamese text: an unknown token next to English words

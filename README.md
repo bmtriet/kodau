@@ -2,6 +2,8 @@
 
 **Kodau** là ứng dụng bộ gõ macOS giúp bạn gõ **tiếng Việt không dấu** và **tiếng Anh xen kẽ (code-switching)** một cách tự nhiên mà không cần chuyển đổi ngôn ngữ, hỗ trợ **VNI đầy đủ**, bảo vệ tuyệt đối **ô nhập mật khẩu macOS**, và tự học văn phong cá nhân theo lộ trình để đạt **100% Offline không cần gọi API**.
 
+[Lịch sử thay đổi](CHANGELOG.md)
+
 ## Video giới thiệu
 
 [![Xem video giới thiệu Kodau](docs/media/kodau-promo-poster.jpg)](docs/media/kodau-promo.mp4)
@@ -51,13 +53,45 @@ Kodau không lưu luật kiểu "`ban` luôn là `bạn`". Mỗi lần học, n�
 - **Unigram** (từ đứng một mình) chỉ là xác suất nền yếu, không bao giờ mang cờ ghi đè. Vì thế sửa `bàn` trong "cái bàn gỗ" không làm "chào bạn" thành "chào bàn".
 - **Gemini**: mọi câu Gemini khôi phục được chưng cất vào đúng các bảng ngữ cảnh này, nên càng dùng thì càng ít phải gọi API.
 
+## Chép lời trên toàn hệ thống
+
+Mở Kodau.app rồi đặt con trỏ trong ô nhập ở ứng dụng bất kỳ. Ở chế độ **Tự động**, bấm nhanh **Control + Option + D** để bắt đầu và bấm lần nữa để dừng. Hoặc giữ từ 0,35 giây và thả để chép lời. Có thể chọn riêng **Giữ để nói** hoặc **Bấm để bật/tắt** trong Cài đặt. Bấm **×** hoặc chuyển ứng dụng khi đang ghi để bỏ bản ghi. Kodau tự dừng sau khoảng 5 phút.
+
+Khung giọng nói nằm ở góc trên bên phải. Kéo khung để lưu vị trí. **Xem thử và kéo** phát hiệu ứng minh họa trong 25 giây, không bật mic. **Về góc phải** đặt lại vị trí. Sóng khi ghi phản hồi theo âm lượng, khi xử lý hiển thị chuyển động chờ.
+
+Chọn **Giọng nói** trên thanh bên để đổi cách ghi, xem thử khung và chọn model. Bấm **Thử bảo vệ ô mật khẩu** rồi chọn ô cần kiểm tra. Trong 90 giây, Kodau chỉ kiểm tra chế độ nhập bảo mật, vai trò ô qua Trợ năng và danh sách ứng dụng ngoại lệ. Không nhập mật khẩu thật. Một số ô tùy biến có thể không báo trạng thái bảo mật.
+
+Khi có quyền Trợ năng, tính năng tự dán chỉ áp dụng nếu vẫn ở ô soạn ban đầu. Kết quả thay thế nội dung clipboard và có thể dán bằng ⌘V. Kodau không nhấn Enter. Hãy để Kodau.app chạy sau khi đóng cửa sổ.
+
+### Chọn model chép lời
+
+| Model | Khi nào dùng | Khóa |
+|---|---|---|
+| [Gemini Transcribe 1](https://aistudio.google.com/docs/models/gemini-transcribe-1) | Mặc định cho câu Việt–Anh và thuật ngữ | Google AI Studio |
+| [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) | Thử với ghi chú ngắn. Đọc lại vì model đa năng có thể diễn đạt lại câu | Google AI Studio |
+| [Whisper Large V3 Turbo](https://console.groq.com/docs/speech-to-text) | Ưu tiên tốc độ và chi phí | Groq |
+| [Whisper Large V3](https://console.groq.com/docs/speech-to-text) | Khi muốn thử bản đầy đủ để so độ chính xác với Turbo | Groq |
+| [Grok Voice Transcribe 2.0](https://docs.x.ai/developers/pricing) | Thử cho hội thoại, khi nói lẫn nhiều ngôn ngữ | xAI |
+
+Hai model Gemini dùng khóa Google hiện có. Khóa Groq và xAI được lưu riêng trong Keychain. Chọn dịch vụ khác sẽ thay nơi nhận âm thanh. Kodau lưu lựa chọn trên máy và không tự chuyển sang nhà cung cấp khác khi gặp lỗi. Giá trong giao diện là giá tham khảo cho gói trả phí. Phí chép lời chưa nằm trong thống kê thêm dấu. Chế độ 100% offline chặn chép lời. Kodau xóa bản ghi tạm sau khi dừng hoặc hủy.
+
+## Sửa nhanh trong VNI và Telex
+
+Khi dùng nguồn nhập Kodau của macOS, hãy thử gõ `to6i khogn` bằng VNI và dừng khoảng 0,4 giây trước dấu cách cuối. Khi có gợi ý, nhấp vào **không** hoặc nhấn **⌥1**. Nhấn **⌥Esc** trước khi chốt từ để hoàn tác cả lựa chọn và việc học. Gõ tiếp để bỏ qua gợi ý. Thanh gợi ý ưu tiên hiện cạnh con trỏ, dùng vị trí dưới màn hình khi ứng dụng không cung cấp được tọa độ. Trong Chrome và Electron, khi chọn bằng chuột chữ có thể cập nhật ở lần nhấn phím tiếp theo.
+
+- **Cài đặt → Bộ gõ → Gợi ý sửa nhanh trong VNI và Telex** bật sẵn. Gợi ý chạy trên máy cho từ viết thường chưa có dấu, có từ đứng trước, khi Kodau nhận ra lỗi gõ hoặc đã học cách đặt dấu trong cụm đó. Chế độ **Chỉ thêm dấu** bỏ qua sửa lỗi chính tả.
+- Khi học từ VNI và Telex được bật, Kodau ghi nhận lựa chọn sau khi chốt từ. Tần suất gõ thông thường không được coi là xác nhận. Một sửa đổi rõ ràng được ưu tiên trong cùng ngữ cảnh, kể cả khi Kodau đã nhớ cả câu trước đó.
+- **Cài đặt → Nâng cao → Tự nhớ khi chỉ sửa dấu trong cùng ngữ cảnh** mặc định tắt. Bình thường, chọn **Học từ này** hoặc **⌥↩** sau khi gõ lại một từ đã chốt. Bật tùy chọn để bỏ qua bước xác nhận khi Kodau thấy rõ từ trước và sau khi sửa cùng các từ lân cận không đổi. **Hoàn tác** trong 5 giây hủy việc ghi nhớ, giữ nguyên chữ trong tài liệu.
+
 ## Phím tắt toàn hệ thống
 
 - `Ctrl + Shift + Space` đổi chế độ theo vòng `Thông minh (KD) → VNI → Telex → Tiếng Anh (EN)`.
 - `Option + 1 ... 5`: Chọn nhanh phương án dấu khác trên thanh gợi ý (Candidate HUD) và dạy cho AI
 - `Option + Esc`: Hoàn tác lần chuyển dấu gần nhất (giữ nguyên chữ gốc/tiếng Anh và dạy cho AI)
 
-Dùng **Bật bộ gõ** hoặc **Tắt bộ gõ** trong menu Kodau hoặc **Cài đặt → Gõ phím**. Bật lại sẽ khôi phục chế độ tiếng Việt gần nhất. Đổi nhãn của mục Kodau riêng trong **Cài đặt → Bộ gõ hệ thống → Chữ trên thanh menu**.
+Trong menu nguồn nhập, chọn **Cài đặt Kodau…** để mở thẳng phần cấu hình. Chọn **VNI**, **Telex** hoặc **Thông minh** để đổi kiểu gõ. **Tắt bộ gõ** chuyển sang tiếng Anh và **Bật bộ gõ** khôi phục kiểu gõ tiếng Việt gần nhất.
+
+Khi Kodau đang ở phía trước, nhấn **⌘,** để mở Cài đặt. Nếu muốn mở từ thanh menu bằng một cú nhấp đúp, bật **Cài đặt → Hệ thống → Hiện biểu tượng riêng của Kodau**. Trên biểu tượng riêng, nhấp một lần để xem menu nhanh hoặc nhấp chuột phải để xem ngay. Biểu tượng nguồn nhập do macOS quản lý vẫn hoạt động như cũ.
 
 ## Build & Chạy ứng dụng
 

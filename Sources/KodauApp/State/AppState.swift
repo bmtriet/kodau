@@ -5,6 +5,7 @@ import KodauCore
 
 public enum DashboardTab: String, CaseIterable, Identifiable {
     case typing
+    case voice
     case dictionary
     case stats
     case mistakes
@@ -15,6 +16,7 @@ public enum DashboardTab: String, CaseIterable, Identifiable {
     public var title: String {
         switch self {
         case .typing: return "Gõ thử"
+        case .voice: return "Giọng nói"
         case .dictionary: return "Từ điển"
         case .stats: return "Thống kê"
         case .mistakes: return "Lỗi hay gặp"
@@ -25,6 +27,7 @@ public enum DashboardTab: String, CaseIterable, Identifiable {
     public var iconName: String {
         switch self {
         case .typing: return "keyboard"
+        case .voice: return "waveform"
         case .dictionary: return "book.closed"
         case .stats: return "chart.bar"
         case .mistakes: return "exclamationmark.bubble"
@@ -35,6 +38,7 @@ public enum DashboardTab: String, CaseIterable, Identifiable {
 
 @MainActor
 public final class AppState: ObservableObject {
+    let voice = VoiceDictation()
 
     @Published public var config: AppConfig
     @Published public var stats: LearningStats

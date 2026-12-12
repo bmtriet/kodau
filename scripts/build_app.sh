@@ -12,6 +12,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+source "${SCRIPT_DIR}/version.sh"
 BUILD_DIR="${PROJECT_ROOT}/build"
 APP_NAME="Kodau"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
@@ -174,7 +175,7 @@ fi
 rm -rf "${ICONSET_DIR}"
 
 echo "==> Writing Info.plist..."
-cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
+cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -196,9 +197,9 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${KODAU_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${KODAU_BUILD}</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.productivity</string>
     <key>LSMinimumSystemVersion</key>
@@ -209,6 +210,8 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <true/>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Kodau thu âm khi bạn nhấn Control + Option + D và gửi âm thanh tới Google Gemini để chép lời khi bạn dừng.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Kodau cần quyền Trợ năng và sự kiện bàn phím để tự động phục hồi dấu tiếng Việt toàn hệ thống (và tự động tạm dừng trong ô mật khẩu).</string>
 </dict>

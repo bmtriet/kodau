@@ -90,6 +90,7 @@ final class KodauIMRuntime {
     /// Teaches the shared brain a correction the user confirmed in the toast (high-priority, user-verified),
     /// including its preceding context so the same phrase is restored correctly next time.
     func learnConfirmedCorrection(_ candidate: EditCorrectionCandidate) {
+        guard config.isInputEnabled, config.learnFromEditsEnabled else { return }
         let context = [candidate.prev2, candidate.prev1].compactMap { $0 }
         let correctedClause = (context + [candidate.correctedSurface.lowercased()]).joined(separator: " ")
         let rawClause = VNIEngine.stripDiacritics(correctedClause).lowercased()
@@ -150,25 +151,26 @@ final class KodauIMRuntime {
         if Thread.isMainThread { post() } else { DispatchQueue.main.async(execute: post) }
     }
 
-    func openDashboardApp() {
+    func openSettings() {
         // `KodauDashboardAppPath` is written into Info.plist by scripts/install_im.sh (the repo's build/Kodau.app).
         let devBuildPath = Bundle.main.object(forInfoDictionaryKey: "KodauDashboardAppPath") as? String
         let candidates = [
             "/Applications/Kodau.app",
             NSHomeDirectory() + "/Applications/Kodau.app"
         ] + [devBuildPath].compactMap { $0 }
-        for path in candidates where FileManager.default.fileExists(atPath: path) {
-            let url = URL(fileURLWithPath: path)
-            let config = NSWorkspace.OpenConfiguration()
-            config.activates = true
-            NSWorkspace.shared.openApplication(at: url, configuration: config, completionHandler: nil)
-            return
-        }
-        // Fallback by bundle identifier if moved elsewhere
-        if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.kodau.inputmethod") {
-            let config = NSWorkspace.OpenConfiguration()
-            config.activates = true
-            NSWorkspace.shared.openApplication(at: appURL, configuration: config, completionHandler: nil)
+        let installed = candidates.first { FileManager.default.fileExists(atPath: $0) }
+        guard let url = installed.map({ URL(fileURLWithPath: $0) })
+                ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.kodau.inputmethod") else { return }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        // Arguments select the initial tab on cold launch. A running app needs a notification.
+        config.arguments = [KodauMenu.settingsArgument]
+        NSWorkspace.shared.openApplication(at: url, configuration: config) { app, error in
+            guard let app, error == nil else { return }
+            DistributedNotificationCenter.default().postNotificationName(
+                KodauMenu.settingsRequest, object: String(app.processIdentifier),
+                userInfo: nil, deliverImmediately: true
+            )
         }
     }
 

@@ -29,10 +29,19 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         setupMainMenu()
 
         appState = AppState()
+        appState.voice.start(appState)
         appState.onMenuBarStateChanged = { [weak self] in
             self?.refreshStatusItem()
         }
 
+        if CommandLine.arguments.contains(KodauMenu.settingsArgument) {
+            appState.selectedTab = .settings
+            appState.showAPIKeyDialog = false
+        }
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(receiveSettingsRequest(_:)), name: KodauMenu.settingsRequest,
+            object: String(ProcessInfo.processInfo.processIdentifier)
+        )
         setupStatusItem()
         showDashboardWindow(openAPIKeyDialog: appState.showAPIKeyDialog)
     }
@@ -50,6 +59,9 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
     }
 
     public func applicationWillTerminate(_ notification: Notification) {
+        DistributedNotificationCenter.default().removeObserver(self)
+        cancelPendingMenu()
+        appState?.voice.stop()
         appState?.interceptor.stop()
         appState?.candidatePanel.hide()
     }
@@ -63,20 +75,29 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
             let hostingController = NSHostingController(rootView: rootView)
 
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 980, height: 660),
+                contentRect: NSRect(x: 0, y: 0, width: 1080, height: 744),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
             window.title = "Kodau"
-            window.minSize = NSSize(width: 900, height: 600)
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.backgroundColor = NSColor(srgbRed: 0.045, green: 0.051, blue: 0.105, alpha: 1)
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.minSize = NSSize(width: 920, height: 620)
             window.contentViewController = hostingController
+            // Hosting installs the view at its fitting size. Set the initial size afterwards.
+            let room = (window.screen ?? NSScreen.main)?.visibleFrame.size ?? NSSize(width: 1080, height: 744)
+            window.setContentSize(NSSize(width: min(1080, max(920, room.width - 48)),
+                                         height: min(744, max(620, room.height - 36))))
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
             self.dashboardWindow = window
         }
 
+        if dashboardWindow?.isMiniaturized == true { dashboardWindow?.deminiaturize(nil) }
         dashboardWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
 
@@ -99,7 +120,7 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
 
     /// Kodau.app's own icon is only needed while it has something to say that macOS's input menu cannot:
     /// KodauIM still needs setting up, or the legacy event tap is doing the typing. Once Kodau is an enabled
-    /// input source, its own input menu (modes, Gemini, dashboard) takes over and this icon would be a duplicate.
+    /// input source, its own input menu (modes and settings) takes over and this icon would be a duplicate.
     /// Deliberately independent of which source is *selected*, so the icon doesn't flicker on every ⌃Space.
     private var shouldShowStatusItem: Bool {
         if appState.config.alwaysShowMenuBarIcon || appState.config.legacyEventTapEnabled { return true }
@@ -111,6 +132,7 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
 
     private func refreshStatusItem() {
         guard shouldShowStatusItem else {
+            cancelPendingMenu()
             if let statusItem {
                 NSStatusBar.system.removeStatusItem(statusItem)
                 self.statusItem = nil
@@ -123,205 +145,77 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         if let button = statusItem.button {
             button.title = appState.menuBarTitle
             button.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .bold)
-            if appState.isSecureInputActive {
-                button.toolTip = "Kodau đang tạm dừng để bảo vệ mật khẩu (\(appState.secureInputReason ?? "Secure Input"))"
-            } else if !appState.config.isInputEnabled {
-                button.toolTip = "Bộ gõ Kodau đang tắt"
-            } else {
-                button.toolTip = "Kodau — \(appState.config.typingMode.displayName)"
-            }
+            button.target = self
+            button.action = #selector(statusButtonClicked(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            let state = appState.isSecureInputActive ? "Tạm dừng để bảo vệ mật khẩu"
+                : (appState.config.isInputEnabled ? appState.config.typingMode.displayName : "Bộ gõ đang tắt")
+            button.toolTip = "Kodau · \(state)\nNhấp đúp để mở Cài đặt"
+            button.setAccessibilityLabel("Kodau · \(state)")
         }
+    }
 
-        statusItem.menu = buildStatusMenu()
+    // A permanent NSStatusItem.menu would intercept clicks before we can detect a double click.
+    private func cancelPendingMenu() {
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(showStatusMenu), object: nil)
+    }
+
+    @objc private func statusButtonClicked(_ sender: NSStatusBarButton) {
+        cancelPendingMenu()
+        guard let event = NSApp.currentEvent, event.type == .leftMouseUp,
+              !event.modifierFlags.contains(.control), event.clickCount > 0 else {
+            showStatusMenu() // Right click, Control-click or keyboard activation.
+            return
+        }
+        if event.clickCount >= 2 {
+            handleOpenSettings()
+        } else {
+            perform(#selector(showStatusMenu), with: nil, afterDelay: NSEvent.doubleClickInterval)
+        }
+    }
+
+    @objc private func showStatusMenu() {
+        guard let button = statusItem?.button else { return }
+        button.highlight(true)
+        defer { button.highlight(false) }
+        let y = button.isFlipped ? button.bounds.maxY : button.bounds.minY
+        buildStatusMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: y), in: button)
     }
 
     private func buildStatusMenu() -> NSMenu {
         let menu = NSMenu()
-
-        // Status header
-        let headerTitle: String
-        if appState.isSecureInputActive {
-            headerTitle = "🔒 Bảo vệ mật khẩu đang bật"
-        } else if !appState.config.isInputEnabled {
-            headerTitle = "Bộ gõ Kodau đang tắt"
-        } else {
-            headerTitle = "Kodau • \(appState.config.typingMode.shortBadge) (\(appState.config.brainStrategy.displayName))"
-        }
-        let headerItem = NSMenuItem(title: headerTitle, action: nil, keyEquivalent: "")
-        headerItem.isEnabled = false
-        menu.addItem(headerItem)
-
-        addInputSourceItems(to: menu)
-
-        if appState.config.legacyEventTapEnabled {
-            let accessTitle = appState.accessibilityGranted
-                ? (appState.isInterceptorRunning
-                    ? "✓ Chế độ cũ (CGEventTap): Đang hoạt động"
-                    : "✓ Quyền Trợ năng: Đã bật")
-                : "⚠️ Chế độ cũ cần Quyền Trợ năng..."
-            let accessItem = NSMenuItem(
-                title: accessTitle,
-                action: appState.accessibilityGranted ? nil : #selector(handleOpenAccessibility),
-                keyEquivalent: ""
-            )
-            accessItem.target = self
-            accessItem.isEnabled = !appState.accessibilityGranted
-            menu.addItem(accessItem)
-        }
-
-        menu.addItem(.separator())
-
-        let toggleInputItem = NSMenuItem(
-            title: appState.config.isInputEnabled ? "Tắt bộ gõ" : "Bật bộ gõ",
-            action: #selector(handleToggleInput),
-            keyEquivalent: ""
-        )
-        toggleInputItem.target = self
-        menu.addItem(toggleInputItem)
-
-        // Mode Switcher
-        let modeHeader = NSMenuItem(title: "Chế độ gõ (⌃⇧Space)", action: nil, keyEquivalent: "")
-        modeHeader.isEnabled = false
-        menu.addItem(modeHeader)
-
-        for mode in TypingMode.allCases {
-            let item = NSMenuItem(
-                title: "\(mode.shortBadge) — \(mode.displayName)",
-                action: #selector(handleSelectMode(_:)),
-                keyEquivalent: ""
-            )
+        func add(_ title: String, _ action: Selector) -> NSMenuItem {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
             item.target = self
-            item.representedObject = mode.rawValue
-            item.state = (appState.config.typingMode == mode) ? .on : .off
-            menu.addItem(item)
+            return item
         }
-
-        menu.addItem(.separator())
-
-        // Trigger Mode Switcher (Automatic vs Manual Option+Space)
-        let triggerHeader = NSMenuItem(title: "Cách thêm dấu (Thông minh)", action: nil, keyEquivalent: "")
-        triggerHeader.isEnabled = false
-        menu.addItem(triggerHeader)
-
-        for triggerMode in ConversionTriggerMode.allCases {
-            let item = NSMenuItem(
-                title: triggerMode.displayName,
-                action: #selector(handleSelectTriggerMode(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = triggerMode.rawValue
-            item.state = (appState.config.triggerMode == triggerMode) ? .on : .off
-            menu.addItem(item)
+        let config = appState.config
+        for command in KodauMenu.commands {
+            let title = command.title(for: config)
+            switch command {
+            case .settings: _ = add(title, #selector(handleOpenSettings))
+            case .separator: menu.addItem(.separator())
+            case .toggle: _ = add(title, #selector(handleToggleInput))
+            case .mode(let mode):
+                let item = add(title, #selector(handleSelectMode(_:)))
+                item.representedObject = mode.rawValue
+                item.state = config.typingMode == mode ? .on : .off
+            }
         }
-
         menu.addItem(.separator())
-
-        // Strategy Switcher
-        let strategyHeader = NSMenuItem(title: "Chiến lược AI / Offline", action: nil, keyEquivalent: "")
-        strategyHeader.isEnabled = false
-        menu.addItem(strategyHeader)
-
-        for strategy in BrainStrategy.allCases {
-            let item = NSMenuItem(
-                title: strategy.displayName,
-                action: #selector(handleSelectStrategy(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = strategy.rawValue
-            item.state = (appState.config.brainStrategy == strategy) ? .on : .off
-            menu.addItem(item)
+        switch appState.kodauIMStatus {
+        case .enabledNotSelected: _ = add("Chọn nguồn nhập Kodau", #selector(handleSelectKodauIM))
+        case .installedNotEnabled: _ = add("Thêm nguồn nhập…", #selector(handleOpenInputSources))
+        case .active, .notInstalled: break
         }
-
-        menu.addItem(.separator())
-
-        // Quick toggle for the post-conversion popup (word alternatives bar)
-        let popupItem = NSMenuItem(
-            title: "Hiện popup gợi ý từ sau khi thêm dấu",
-            action: #selector(handleToggleCandidatePopup),
-            keyEquivalent: ""
-        )
-        popupItem.target = self
-        popupItem.state = appState.config.showCandidateHUD ? .on : .off
-        menu.addItem(popupItem)
-
-        menu.addItem(.separator())
-
-        // Gemini API Key Action
-        let apiKeyTitle = appState.config.hasAPIKey
-            ? "Nhập / Đổi Gemini API Key..."
-            : "Nhập Gemini API Key... (Chưa cài)"
-        let apiKeyItem = NSMenuItem(
-            title: apiKeyTitle,
-            action: #selector(handleOpenAPIKeyDialog),
-            keyEquivalent: "k"
-        )
-        apiKeyItem.target = self
-        menu.addItem(apiKeyItem)
-
-        // Open Dashboard Action
-        let openDashboardItem = NSMenuItem(
-            title: "Mở bảng điều khiển Kodau",
-            action: #selector(handleOpenDashboard),
-            keyEquivalent: "o"
-        )
-        openDashboardItem.target = self
-        menu.addItem(openDashboardItem)
-
-        menu.addItem(.separator())
-
-        // Quit
-        let quitItem = NSMenuItem(
-            title: "Thoát Kodau",
-            action: #selector(handleQuit),
-            keyEquivalent: "q"
-        )
-        quitItem.target = self
-        menu.addItem(quitItem)
-
+        if config.legacyEventTapEnabled && !appState.accessibilityGranted {
+            _ = add("Cấp quyền Trợ năng…", #selector(handleOpenAccessibility))
+        }
+        _ = add("Thoát Kodau", #selector(handleQuit))
         return menu
     }
 
     // MARK: - Menu Bar Actions
-
-    /// KodauIM status line + its one-click fix, replacing the old Accessibility-first header.
-    private func addInputSourceItems(to menu: NSMenu) {
-        switch appState.kodauIMStatus {
-        case .active:
-            let item = NSMenuItem(
-                title: "✓ Nguồn nhập Kodau đã được chọn",
-                action: nil,
-                keyEquivalent: ""
-            )
-            item.isEnabled = false
-            menu.addItem(item)
-        case .enabledNotSelected:
-            let selectItem = NSMenuItem(
-                title: "Chọn Kodau ngay",
-                action: #selector(handleSelectKodauIM),
-                keyEquivalent: ""
-            )
-            selectItem.target = self
-            menu.addItem(selectItem)
-        case .installedNotEnabled:
-            let openItem = NSMenuItem(
-                title: "⚠️ Hãy thêm Kodau vào Input Sources...",
-                action: #selector(handleOpenInputSources),
-                keyEquivalent: ""
-            )
-            openItem.target = self
-            menu.addItem(openItem)
-        case .notInstalled:
-            let item = NSMenuItem(
-                title: "⚠️ Chưa cài bộ gõ KodauIM (chạy make install)",
-                action: nil,
-                keyEquivalent: ""
-            )
-            item.isEnabled = false
-            menu.addItem(item)
-        }
-    }
 
     @objc private func handleSelectKodauIM() {
         appState.selectKodauIM()
@@ -341,21 +235,13 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         appState.toggleInputEnabled()
     }
 
-    @objc private func handleSelectTriggerMode(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String,
-              let mode = ConversionTriggerMode(rawValue: raw) else { return }
-        appState.setTriggerMode(mode)
+    @objc private func receiveSettingsRequest(_ notification: Notification) {
+        handleOpenSettings()
     }
 
-    @objc private func handleSelectStrategy(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String,
-              let strategy = BrainStrategy(rawValue: raw) else { return }
-        appState.setStrategy(strategy)
-    }
-
-    @objc private func handleToggleCandidatePopup() {
-        appState.config.showCandidateHUD.toggle()
-        appState.saveConfig()
+    @objc private func handleOpenSettings() {
+        appState.selectedTab = .settings
+        showDashboardWindow(openAPIKeyDialog: false)
     }
 
     @objc private func handleOpenAPIKeyDialog() {
@@ -382,7 +268,8 @@ public final class KodauAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         // App Menu
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Mở bảng điều khiển Kodau", action: #selector(handleOpenDashboard), keyEquivalent: ",")
+        appMenu.addItem(withTitle: "Mở Kodau", action: #selector(handleOpenDashboard), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Cài đặt Kodau…", action: #selector(handleOpenSettings), keyEquivalent: ",")
         appMenu.addItem(withTitle: "Nhập Gemini API Key...", action: #selector(handleOpenAPIKeyDialog), keyEquivalent: "k")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Ẩn Kodau", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")

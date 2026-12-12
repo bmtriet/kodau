@@ -12,39 +12,28 @@ enum Space {
 
 /// Corner radii. Cards stay soft, chips stay tight.
 enum Radius {
-    static let chip: CGFloat = 6
-    static let field: CGFloat = 8
-    static let card: CGFloat = 10
+    static let chip: CGFloat = 9
+    static let field: CGFloat = 12
+    static let card: CGFloat = 18
 }
 
-/// Type ramp: page title 22/semibold, section 15/semibold, body 13, caption 11.
+/// Shared dashboard type sizes.
 /// Numbers use `.monospacedDigit()` at the call site instead of a monospaced typeface.
 enum Typography {
-    static let pageTitle = Font.system(size: 22, weight: .semibold)
-    static let section = Font.system(size: 15, weight: .semibold)
+    static let pageTitle = Font.system(size: 30, weight: .bold, design: .rounded)
+    static let section = Font.system(size: 16, weight: .semibold)
     static let body = Font.system(size: 13)
     static let bodyMedium = Font.system(size: 13, weight: .medium)
     static let bodySemibold = Font.system(size: 13, weight: .semibold)
-    static let caption = Font.system(size: 11)
-    static let captionMedium = Font.system(size: 11, weight: .medium)
+    static let caption = Font.system(size: 12)
+    static let captionMedium = Font.system(size: 12, weight: .medium)
     static let hero = Font.system(size: 40, weight: .semibold)
-    static let metric = Font.system(size: 20, weight: .semibold)
+    static let metric = Font.system(size: 24, weight: .semibold, design: .rounded)
 }
 
 extension View {
-    /// Neutral card surface used everywhere in the dashboard (light + dark aware).
     func kodauCard(padding: CGFloat = Space.md) -> some View {
-        self
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                Color(nsColor: .controlBackgroundColor),
-                in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
-            )
+        self.padding(padding).frame(maxWidth: .infinity, alignment: .leading).auraPanel()
     }
 }
 
@@ -61,22 +50,30 @@ struct PageScaffold<Content: View>: View {
     }
 
     var body: some View {
+        let home = title == "Gõ thử"
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(Typography.pageTitle)
-                if !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+            ZStack(alignment: .leading) {
+                GeometryReader { geo in
+                    AuraArtwork()
+                        .frame(width: geo.size.width * (home ? 0.57 : 0.47))
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white, location: 0.14),
+                            .init(color: .white, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }.accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(title)
+                        .font(home ? .system(size: 38, weight: .bold, design: .rounded) : Typography.pageTitle)
+                        .foregroundStyle(LinearGradient(colors: [.white, Color(hex:0xD6DAFF)], startPoint: .top, endPoint: .bottom))
+                        .accessibilityAddTraits(.isHeader)
+                    if !subtitle.isEmpty {
+                        Text(subtitle).font(.system(size: 13)).foregroundStyle(Aura.muted)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .frame(maxWidth: home ? 340 : 390, alignment: .leading)
+                .padding(.leading, Space.lg)
             }
-            .padding(.horizontal, Space.lg)
-            .padding(.top, Space.lg)
-            .padding(.bottom, Space.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
+            .frame(height: home ? 137 : 106)
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

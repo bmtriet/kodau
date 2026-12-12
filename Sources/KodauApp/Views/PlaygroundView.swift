@@ -54,10 +54,13 @@ public struct PlaygroundView: View {
     @State private var enableVNIInCorrection: Bool = true
     @State private var correctionFeedback: String? = nil
 
+    @FocusState private var editing: Bool
+    @State private var hoveredSample: String?
+
     public init() {}
 
     public var body: some View {
-        PageScaffold("Gõ thử", subtitle: "Gõ không dấu, Kodau thêm dấu ngay trong cửa sổ này.") {
+        PageScaffold("Gõ thử", subtitle: "Gõ không dấu hoặc thử kiểu gõ VNI và Telex.") {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.md) {
                     editorCard
@@ -67,6 +70,7 @@ public struct PlaygroundView: View {
                             correctionPanel(result, wordIndex: idx)
                         }
                     }
+                    sampleRow
                 }
                 .padding(.horizontal, Space.lg)
                 .padding(.bottom, Space.lg)
@@ -79,14 +83,7 @@ public struct PlaygroundView: View {
     private var editorCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.sm) {
-                Picker("Chế độ", selection: $playgroundMode) {
-                    ForEach(PlaygroundMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 240)
+                AuraSegments(items: PlaygroundMode.allCases, selection: $playgroundMode) { $0.label }
                 .onChange(of: playgroundMode) { _, _ in
                     selectedWordIndex = nil
                     if !trimmedInput.isEmpty {
@@ -98,7 +95,8 @@ public struct PlaygroundView: View {
 
                 if playgroundMode == .smart {
                     Toggle("Dùng Gemini khi cần", isOn: $useGeminiIfAvailable)
-                        .toggleStyle(.checkbox)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
                         .font(Typography.caption)
                         .disabled(!appState.config.hasAPIKey || appState.config.brainStrategy == .offlineOnly)
                         .help("Chỉ gọi Gemini khi bộ nhớ offline chưa đủ chắc.")
@@ -107,10 +105,11 @@ public struct PlaygroundView: View {
 
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $inputText)
-                    .font(.system(size: 15))
+                    .font(.system(size: 18))
                     .scrollContentBackground(.hidden)
                     .padding(Space.xs)
-                    .frame(minHeight: 120, maxHeight: 200)
+                    .frame(height: 147)
+                    .focused($editing)
                     .onChange(of: inputText) { oldVal, newVal in
                         if newVal.count > oldVal.count, let last = newVal.last, last == " " || last == "\n" {
                             runConversion(allowCloud: false)
@@ -119,20 +118,20 @@ public struct PlaygroundView: View {
 
                 if inputText.isEmpty {
                     Text(playgroundMode.placeholder)
-                        .font(.system(size: 15))
-                        .foregroundStyle(.tertiary)
+                        .font(.system(size: 18))
+                        .foregroundStyle(Aura.dim)
                         .padding(.horizontal, Space.sm + 2)
                         .padding(.vertical, Space.sm + 2)
                         .allowsHitTesting(false)
                 }
             }
             .background(
-                Color(nsColor: .textBackgroundColor),
+                Aura.well,
                 in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                    .strokeBorder(Aura.spectrum.opacity(editing ? 0.86 : 0.27), lineWidth: 1)
             )
 
             HStack(spacing: Space.sm) {
@@ -150,20 +149,21 @@ public struct PlaygroundView: View {
                     }
                     .frame(minWidth: 96)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(AuraButton())
+                .keyboardShortcut(.return, modifiers: .command)
                 .disabled(isConverting || trimmedInput.isEmpty)
 
                 Button("Chỉ chạy offline") {
                     runConversion(allowCloud: false)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .buttonStyle(AuraButton(primary: false))
                 .disabled(isConverting || trimmedInput.isEmpty)
                 .help("Không gọi Gemini, dùng bộ nhớ cục bộ (<1ms).")
 
                 Spacer(minLength: Space.xs)
 
+                Text("\(inputText.count) ký tự")
+                    .font(Typography.caption).monospacedDigit().foregroundStyle(Aura.dim)
                 if !inputText.isEmpty {
                     Button("Xóa") {
                         inputText = ""
@@ -182,19 +182,19 @@ public struct PlaygroundView: View {
                 }
             }
 
-            sampleRow
         }
-        .kodauCard()
+        .padding(19).auraPanel(21, highlight: true)
     }
 
     private var sampleRow: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Text("Câu mẫu")
-                .font(Typography.caption)
-                .foregroundStyle(.secondary)
-
-            FlowLayout(spacing: Space.xs) {
-                ForEach(samples) { sample in
+        let symbols = ["chevron.left.forwardslash.chevron.right", "calendar", "keyboard", "paperplane"]
+        let colors = [Aura.ice, Aura.lilac, Aura.mint, Aura.rose]
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Câu mẫu").font(Typography.section)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                ForEach(Array(samples.enumerated()), id: \.element.text) { index, sample in
+                    let glow = colors[index]
+                    let active = hoveredSample == sample.text
                     Button {
                         playgroundMode = .smart
                         inputText = sample.text
@@ -202,23 +202,26 @@ public struct PlaygroundView: View {
                         correctionFeedback = nil
                         runConversion(allowCloud: useGeminiIfAvailable)
                     } label: {
-                        Text(sample.text)
-                            .font(Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, Space.xs)
-                            .padding(.vertical, 5)
-                            .background(
-                                Color.primary.opacity(0.05),
-                                in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                            )
+                        HStack(spacing: 12) {
+                            Image(systemName: symbols[index]).font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(glow).frame(width: 34, height: 34)
+                                .background(glow.opacity(0.11), in: RoundedRectangle(cornerRadius: 11))
+                            Text(sample.text)
+                                .font(.system(size: 13.5)).foregroundStyle(Color(hex:0xD3DBEF)).lineSpacing(2)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "arrow.up.left").font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(active ? glow : Aura.dim)
+                        }.padding(.horizontal, 14).frame(minHeight: 73)
+                            .background(glow.opacity(active ? 0.09 : 0),in: RoundedRectangle(cornerRadius: 15))
+                            .auraPanel(15,highlight:active)
                     }
                     .buttonStyle(.plain)
+                    .onHover { hoveredSample = $0 ? sample.text : nil }
                     .help("Dùng câu mẫu này")
                 }
             }
-        }
+        }.padding(.top,5)
     }
 
     // MARK: - Result
@@ -230,7 +233,7 @@ public struct PlaygroundView: View {
 
         return VStack(alignment: .leading, spacing: Space.sm) {
             HStack(spacing: Space.xs) {
-                Text("Kết quả")
+                Label("Kết quả", systemImage: "text.badge.checkmark").foregroundStyle(Aura.ice)
                     .font(Typography.section)
 
                 Text(res.source.label)
@@ -239,7 +242,7 @@ public struct PlaygroundView: View {
 
                 Text("·")
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
 
                 Text(latencyLabel(res.latencyMs))
                     .font(Typography.caption)
@@ -248,7 +251,7 @@ public struct PlaygroundView: View {
 
                 Text("·")
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
 
                 Text("\(Int((res.confidence * 100).rounded()))% tin cậy")
                     .font(Typography.caption)
@@ -297,7 +300,7 @@ public struct PlaygroundView: View {
 
             Text("Bấm vào một từ để sửa dấu và dạy Kodau ghi nhớ.")
                 .font(Typography.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Aura.dim)
         }
         .kodauCard()
     }
@@ -333,7 +336,7 @@ public struct PlaygroundView: View {
 
     private func chipBackground(isChanged: Bool, isSelected: Bool) -> AnyShapeStyle {
         if isSelected { return AnyShapeStyle(Color.accentColor) }
-        if isChanged { return AnyShapeStyle(Color.accentColor.opacity(0.12)) }
+        if isChanged { return AnyShapeStyle(Aura.ice.opacity(0.15)) }
         return AnyShapeStyle(Color.clear)
     }
 

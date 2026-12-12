@@ -54,6 +54,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var inlineVNIOverrideEnabled: Bool
     /// Show non-activating floating quick-fix candidate bar when ambiguous words are converted.
     public var showCandidateHUD: Bool
+    public var manualSuggestionsEnabled: Bool
     /// Learn accented words typed in VNI and Telex modes into the offline brain.
     public var learnFromVNIMode: Bool
     /// Prompt user to switch to 100% Offline when independence score reaches Stage 4.
@@ -70,6 +71,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var usdToVndRate: Double
     /// Show a confirm toast (bottom-center) when the user goes back and fixes a word Kodau restored, then learn it.
     public var learnFromEditsEnabled: Bool
+    public var autoLearnEdits: Bool
     /// When automatic Smart Mode calls Gemini (per sentence vs after every short pause).
     public var geminiTiming: GeminiTiming
     /// Per-sentence timing: typing pause (ms) after which an unfinished sentence is sent to Gemini.
@@ -122,6 +124,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         debounceMilliseconds: Int = 450,
         inlineVNIOverrideEnabled: Bool = true,
         showCandidateHUD: Bool = true,
+        manualSuggestionsEnabled: Bool = true,
         learnFromVNIMode: Bool = true,
         autoSuggestOfflineMode: Bool = true,
         excludedBundleIDs: [String] = [
@@ -134,6 +137,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         idleConversionMilliseconds: Int = 1000,
         usdToVndRate: Double = 25_800,
         learnFromEditsEnabled: Bool = true,
+        autoLearnEdits: Bool = false,
         geminiTiming: GeminiTiming = .perSentence,
         sentencePauseMilliseconds: Int = 1500,
         dailyGeminiCallLimit: Int = 500,
@@ -158,6 +162,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.debounceMilliseconds = debounceMilliseconds
         self.inlineVNIOverrideEnabled = inlineVNIOverrideEnabled
         self.showCandidateHUD = showCandidateHUD
+        self.manualSuggestionsEnabled = manualSuggestionsEnabled
         self.learnFromVNIMode = learnFromVNIMode
         self.autoSuggestOfflineMode = autoSuggestOfflineMode
         self.excludedBundleIDs = excludedBundleIDs
@@ -166,6 +171,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.idleConversionMilliseconds = idleConversionMilliseconds
         self.usdToVndRate = usdToVndRate
         self.learnFromEditsEnabled = learnFromEditsEnabled
+        self.autoLearnEdits = autoLearnEdits
         self.geminiTiming = geminiTiming
         self.sentencePauseMilliseconds = sentencePauseMilliseconds
         self.dailyGeminiCallLimit = dailyGeminiCallLimit
@@ -215,6 +221,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.debounceMilliseconds = try c.decodeIfPresent(Int.self, forKey: .debounceMilliseconds) ?? defaults.debounceMilliseconds
         self.inlineVNIOverrideEnabled = try c.decodeIfPresent(Bool.self, forKey: .inlineVNIOverrideEnabled) ?? defaults.inlineVNIOverrideEnabled
         self.showCandidateHUD = try c.decodeIfPresent(Bool.self, forKey: .showCandidateHUD) ?? defaults.showCandidateHUD
+        self.manualSuggestionsEnabled = try c.decodeIfPresent(Bool.self, forKey: .manualSuggestionsEnabled) ?? defaults.manualSuggestionsEnabled
         self.learnFromVNIMode = try c.decodeIfPresent(Bool.self, forKey: .learnFromVNIMode) ?? defaults.learnFromVNIMode
         self.autoSuggestOfflineMode = try c.decodeIfPresent(Bool.self, forKey: .autoSuggestOfflineMode) ?? defaults.autoSuggestOfflineMode
         self.excludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .excludedBundleIDs) ?? defaults.excludedBundleIDs
@@ -224,6 +231,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
             ?? defaults.idleConversionMilliseconds
         self.usdToVndRate = try c.decodeIfPresent(Double.self, forKey: .usdToVndRate) ?? defaults.usdToVndRate
         self.learnFromEditsEnabled = try c.decodeIfPresent(Bool.self, forKey: .learnFromEditsEnabled) ?? defaults.learnFromEditsEnabled
+        self.autoLearnEdits = try c.decodeIfPresent(Bool.self, forKey: .autoLearnEdits) ?? defaults.autoLearnEdits
         self.geminiTiming = try c.decodeIfPresent(GeminiTiming.self, forKey: .geminiTiming) ?? defaults.geminiTiming
         self.sentencePauseMilliseconds = try c.decodeIfPresent(Int.self, forKey: .sentencePauseMilliseconds) ?? defaults.sentencePauseMilliseconds
         self.dailyGeminiCallLimit = try c.decodeIfPresent(Int.self, forKey: .dailyGeminiCallLimit) ?? defaults.dailyGeminiCallLimit

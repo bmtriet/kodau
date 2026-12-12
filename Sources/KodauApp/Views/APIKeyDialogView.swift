@@ -37,7 +37,7 @@ public struct APIKeyDialogView: View {
             VStack(spacing: 10) {
                 HStack(spacing: 12) {
                     RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                        .fill(Color.accentColor)
+                        .fill(Aura.button)
                         .frame(width: 36, height: 36)
                         .overlay(
                             Image(systemName: "key.fill")
@@ -48,7 +48,7 @@ public struct APIKeyDialogView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Kết nối Google Gemini API")
                             .font(Typography.pageTitle)
-                        Text("Gemini giúp học nhanh hơn ở giai đoạn đầu.")
+                        Text("Dùng khóa Google cho tính năng thêm dấu và chép lời bằng Gemini.")
                             .font(Typography.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -85,9 +85,9 @@ public struct APIKeyDialogView: View {
                         HStack(spacing: 8) {
                             Group {
                                 if revealKey {
-                                    TextField("Dán API Key (bắt đầu bằng AIza...)", text: $apiKeyInput)
+                                    TextField("Dán khóa Google AI Studio", text: $apiKeyInput)
                                 } else {
-                                    SecureField("Dán API Key (bắt đầu bằng AIza...)", text: $apiKeyInput)
+                                    SecureField("Dán khóa Google AI Studio", text: $apiKeyInput)
                                 }
                             }
                             .textFieldStyle(.roundedBorder)
@@ -240,7 +240,7 @@ public struct APIKeyDialogView: View {
                 } label: {
                     Label("Lưu & Bắt đầu dùng Gemini", systemImage: "checkmark.circle.fill")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AuraButton())
                 .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 22)

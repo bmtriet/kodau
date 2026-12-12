@@ -31,13 +31,10 @@ public struct DictionaryView: View {
                     .padding(.horizontal, Space.lg)
                     .padding(.bottom, Space.sm)
 
-                Divider()
-
-                if section == .words {
-                    wordsList
-                } else {
-                    phrasesList
+                Group {
+                    if section == .words { wordsList } else { phrasesList }
                 }
+                .auraPanel(18).padding(.horizontal, Space.lg).padding(.bottom, Space.lg)
             }
         }
         .onAppear {
@@ -65,15 +62,7 @@ public struct DictionaryView: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
-                Picker("Mục", selection: $section) {
-                    ForEach(Section.allCases) { item in
-                        Text(item.rawValue).tag(item)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 180)
-
+                AuraSegments(items: Section.allCases, selection: $section) { $0.rawValue }
                 searchField
 
                 Spacer(minLength: 0)
@@ -83,7 +72,7 @@ public struct DictionaryView: View {
                 } label: {
                     Label("Nạp văn bản", systemImage: "square.and.arrow.down")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AuraButton(compact: true))
                 .controlSize(.small)
 
                 Button {
@@ -136,7 +125,7 @@ public struct DictionaryView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(Typography.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Aura.dim)
                 }
                 .buttonStyle(.plain)
             }
@@ -145,7 +134,7 @@ public struct DictionaryView: View {
         .padding(.vertical, 4)
         .frame(maxWidth: 260)
         .background(
-            Color(nsColor: .textBackgroundColor),
+            Aura.well,
             in: RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
         )
         .overlay(
@@ -177,7 +166,7 @@ public struct DictionaryView: View {
                     appState.refreshStats()
                 }
             }
-            .listStyle(.inset)
+            .listStyle(.inset).scrollContentBackground(.hidden).padding(6)
         }
     }
 
@@ -201,7 +190,7 @@ public struct DictionaryView: View {
                     appState.refreshStats()
                 }
             }
-            .listStyle(.inset)
+            .listStyle(.inset).scrollContentBackground(.hidden).padding(6)
         }
     }
 
@@ -210,7 +199,7 @@ public struct DictionaryView: View {
             Spacer()
             Image(systemName: icon)
                 .font(.system(size: 26, weight: .light))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Aura.dim)
             Text(title)
                 .font(Typography.bodySemibold)
             Text(message)
@@ -243,7 +232,7 @@ public struct DictionaryView: View {
                 .font(Typography.body)
                 .padding(Space.xs)
                 .scrollContentBackground(.hidden)
-                .background(Color(nsColor: .textBackgroundColor))
+                .background(Aura.well)
                 .frame(minHeight: 240)
 
             Divider()
@@ -273,12 +262,12 @@ public struct DictionaryView: View {
                 } label: {
                     Text("Nạp & học")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AuraButton(compact: true))
                 .disabled(importCorpusText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(Space.md)
         }
-        .frame(width: 540, height: 400)
+        .frame(width: 540, height: 400).auraSheet()
     }
 
     // MARK: - Data Actions
@@ -325,8 +314,8 @@ private struct DictionaryWordRow: View {
                     .foregroundStyle(.secondary)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                Text(entry.surfaceForm)
+                    .foregroundStyle(Aura.dim)
+                Text(entry.surfaceForm).foregroundStyle(Aura.ice)
                     .font(Typography.bodyMedium)
             }
             .frame(minWidth: 170, alignment: .leading)
@@ -334,7 +323,7 @@ private struct DictionaryWordRow: View {
             if !entry.prevContext.isEmpty {
                 Text(entry.prevContext)
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
                     .lineLimit(1)
             }
 
@@ -343,12 +332,12 @@ private struct DictionaryWordRow: View {
             if entry.isEnglish {
                 Text("EN")
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
                     .help("Từ tiếng Anh, Kodau giữ nguyên")
             } else if !entry.userVerified {
                 Image(systemName: "questionmark.circle")
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
                     .help("Chưa được bạn xác nhận")
             }
 
@@ -369,7 +358,7 @@ private struct DictionaryWordRow: View {
             .help("Xóa mục này")
             .frame(width: 18)
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
     }
@@ -389,7 +378,7 @@ private struct DictionaryPhraseRow: View {
                     .lineLimit(2)
                 Text(phrase.rawNoDiacritics)
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
                     .lineLimit(1)
             }
 
@@ -398,7 +387,7 @@ private struct DictionaryPhraseRow: View {
             if phrase.userCorrected {
                 Image(systemName: "checkmark.seal")
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
                     .help("Bạn đã tự sửa câu này")
             }
 
@@ -418,7 +407,7 @@ private struct DictionaryPhraseRow: View {
             .help("Xóa câu này")
             .frame(width: 18)
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
     }

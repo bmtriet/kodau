@@ -69,7 +69,7 @@ public struct MistakesView: View {
                 } label: {
                     Label("Xuất bộ kiểm thử (.jsonl)", systemImage: "square.and.arrow.up")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AuraButton(compact: true))
                 .controlSize(.small)
                 .disabled(events.isEmpty)
                 .help("Lưu các câu đã sửa thành bộ kiểm thử cho `make bench`.")
@@ -115,7 +115,7 @@ public struct MistakesView: View {
 
     private var mistakesCard: some View {
         VStack(alignment: .leading, spacing: Space.sm) {
-            Text("Từ hay bị sai dấu")
+            Label("Từ hay bị sai dấu", systemImage: "text.badge.xmark").foregroundStyle(Aura.rose)
                 .font(Typography.section)
 
             if mistakes.isEmpty {
@@ -138,9 +138,9 @@ public struct MistakesView: View {
         HStack(spacing: Space.xs) {
             Text("Từ gốc")
                 .frame(width: 92, alignment: .leading)
-            Text("Kodau ra")
+            Text("Đã gõ")
                 .frame(width: 92, alignment: .leading)
-            Text("Đúng là")
+            Text("Đã sửa")
                 .frame(width: 92, alignment: .leading)
             Text("Số lần")
                 .frame(width: 52, alignment: .trailing)
@@ -161,7 +161,7 @@ public struct MistakesView: View {
                 .font(Typography.body)
                 .foregroundStyle(.secondary)
                 .frame(width: 92, alignment: .leading)
-            Text(mistake.rightSurface)
+            Text(mistake.rightSurface).foregroundStyle(Aura.mint)
                 .font(Typography.bodyMedium)
                 .frame(width: 92, alignment: .leading)
             Text("\(mistake.count)")
@@ -171,7 +171,7 @@ public struct MistakesView: View {
                 .frame(width: 52, alignment: .trailing)
             Text(mistake.exampleSentence)
                 .font(Typography.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Aura.dim)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -182,7 +182,7 @@ public struct MistakesView: View {
 
     private var recentCard: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text("Gần đây")
+            Label("Gần đây", systemImage: "clock").foregroundStyle(Aura.ice)
                 .font(Typography.section)
 
             if events.isEmpty {
@@ -212,7 +212,7 @@ public struct MistakesView: View {
                     .lineLimit(1)
                 Text(event.rawClause)
                     .font(Typography.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Aura.dim)
                     .lineLimit(1)
             }
 
@@ -227,7 +227,7 @@ public struct MistakesView: View {
 
             Text(event.createdAt, format: .dateTime.day().month().hour().minute())
                 .font(Typography.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Aura.dim)
                 .frame(width: 96, alignment: .trailing)
         }
         .padding(.vertical, 2)

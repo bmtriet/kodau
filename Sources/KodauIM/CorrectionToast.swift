@@ -13,14 +13,21 @@ final class CorrectionToastController {
     private var panel: NSPanel?
     private var autoHideTimer: Timer?
     private(set) var pending: EditCorrectionCandidate?
+    private var staged: EditCorrectionCandidate?
 
     /// Called when the user confirms the pending candidate.
     var onConfirm: ((EditCorrectionCandidate) -> Void)?
 
     var isVisible: Bool { pending != nil && (panel?.isVisible ?? false) }
 
-    func show(_ candidate: EditCorrectionCandidate, near caretRect: NSRect?) {
+    func show(_ candidate: EditCorrectionCandidate, near caretRect: NSRect?, automatic: Bool) {
+        // Never shorten the undo period when another edit arrives.
+        guard staged == nil else { return }
         pending = candidate
+        if automatic {
+            stage(candidate, screen: screen(for: caretRect))
+            return
+        }
         render(ToastView(
             candidate: candidate,
             state: .asking,
@@ -34,18 +41,31 @@ final class CorrectionToastController {
     @discardableResult
     func confirm() -> Bool {
         guard let candidate = pending else { return false }
-        pending = nil
-        onConfirm?(candidate)
-        render(ToastView(candidate: candidate, state: .learned, onConfirm: {}, onDismiss: { [weak self] in self?.dismiss() }),
-               screen: panel?.screen)
-        scheduleAutoHide(after: 1.4)
+        stage(candidate, screen: panel?.screen)
         return true
+    }
+
+    // Stage the write instead of trying to subtract counts from a shared database after undo.
+    private func stage(_ candidate: EditCorrectionCandidate, screen: NSScreen?) {
+        pending = nil
+        staged = candidate
+        autoHideTimer?.invalidate()
+        render(ToastView(candidate: candidate, state: .learned, onConfirm: {},
+                         onDismiss: { [weak self] in self?.dismiss() }), screen: screen)
+        autoHideTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let staged = self.staged else { return }
+                self.dismiss()
+                self.onConfirm?(staged)
+            }
+        }
     }
 
     func dismiss() {
         autoHideTimer?.invalidate()
         autoHideTimer = nil
         pending = nil
+        staged = nil
         panel?.orderOut(nil)
     }
 
@@ -121,7 +141,7 @@ private struct ToastView: View {
                 .foregroundStyle(state == .learned ? Color.green : Color.accentColor)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(state == .learned ? "Kodau đã học từ này" : "Kodau học từ bạn vừa sửa?")
+                Text(state == .learned ? "Sẽ ghi nhớ sau 5 giây" : "Ghi nhớ cách viết này?")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
 
@@ -143,9 +163,6 @@ private struct ToastView: View {
                         Text(next)
                             .foregroundStyle(.secondary)
                     }
-                    Text("(\(candidate.baseWord))")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(.tertiary)
                 }
                 .font(.system(size: 14))
                 .lineLimit(1)
@@ -178,15 +195,21 @@ private struct ToastView: View {
                         .background(Color.primary.opacity(0.07), in: Capsule())
                 }
                 .buttonStyle(.plain)
+            } else {
+                Button(action: onDismiss) {
+                    Label("Hoàn tác", systemImage: "arrow.uturn.backward")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AuraCorrectionSurface.ice)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(.white.opacity(0.09), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Không ghi nhớ lần sửa này. Giữ nguyên văn bản đã gõ.")
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
-        )
+        .modifier(AuraCorrectionSurface())
         .padding(6)
     }
 }

@@ -95,6 +95,8 @@ public struct CandidatePresentation: Equatable, Sendable {
     public var isExpanded: Bool
     /// Non-nil while the user retypes the focused word (`⌥E`): the popup shows this hint instead of candidates.
     public var editHint: String?
+    /// A non-nil value represents a VNI/Telex suggestion or its reversible preview.
+    public var manualSuggestion: ManualSuggestion? = nil
 
     /// True while the popup must stay on screen regardless of the auto-hide timer (the user is choosing).
     public var keepsPopupOpen: Bool {
@@ -186,6 +188,7 @@ public final class SmartComposer {
     private var lastGeminiOutput: String?
     private var composingMode: TypingMode
     private var manualWordBuffer: String = ""
+    private var manualSuggestion: ManualSuggestion?
     private var lockedWords: [Int: String] = [:]
     /// Soft "khoá dần": words that already had ≥2 words after them when the clause re-converted keep the
     /// surface they were showing. Gemini may still override them; `⌥1..5`, `⌥E` and inline VNI clear or
@@ -295,6 +298,23 @@ public final class SmartComposer {
     /// Processes one key-down event and returns whether the adapter must consume it.
     public func handleKey(_ key: ComposerKey) -> ComposerResult {
         var pending: [ComposerAction] = config.typingMode == composingMode ? [] : commitAllActions()
+
+        if let suggestion = manualSuggestion, config.typingMode.isManualVietnamese {
+            if key.modifiers == [.option] {
+                if key.keyCode == 53 {
+                    return ComposerResult(handled: true, actions: pending + undoCandidatePopup())
+                }
+                if key.keyCode == 18 && !suggestion.accepted {
+                    return ComposerResult(handled: true, actions: pending + selectCandidate(suggestion.replacement))
+                }
+            }
+            // A delimiter can still commit an accepted suggestion. Editing the word cancels learning.
+            if !suggestion.accepted || key.keyCode == 51 ||
+                key.characters?.first.map({ $0.isLetter || $0.isNumber }) == true {
+                manualSuggestion = nil
+                pending.append(.hideCandidates)
+            }
+        }
 
         // The inline retype sub-state (`⌥E`) owns every key until it confirms or cancels.
         if editWordIndex != nil {
@@ -471,20 +491,55 @@ public final class SmartComposer {
             // scheduled by `triggerManualWordConversion`), otherwise a stale result could overwrite newer input.
             clauseVersion &+= 1
             manualWordBuffer = result.newWord
-            return ComposerResult(handled: true, actions: [.setMarked(manualWordBuffer)])
+            return manualUpdate()
         }
 
         // Delimiter (space or punctuation): commit word + delimiter
         if !manualWordBuffer.isEmpty {
             let finalized = manualWordBuffer
             var actions: [ComposerAction] = [.commit(finalized + String(ch))]
-            coordinator.learnFromVNIWord(finalized, precedingContext: recentCommittedContext)
-            appendToRecentContext(finalized)
+            finishManualWord(finalized, into: &actions)
+            if !ch.isWhitespace { recentCommittedContext = "" }
             resetBuffers(into: &actions)
             return ComposerResult(handled: true, actions: actions)
         }
 
         return ComposerResult(handled: false)
+    }
+
+    /// Manual typing stays entirely literal until the user accepts a visible suggestion.
+    private func manualUpdate() -> ComposerResult {
+        var actions: [ComposerAction] = [.setMarked(manualWordBuffer)]
+        if config.manualSuggestionsEnabled, config.showCandidateHUD, !recentCommittedContext.isEmpty,
+           ManualSuggestion.isEligible(manualWordBuffer) {
+            actions.append(.scheduleIdleConversion(version: clauseVersion, delayMs: 380))
+        }
+        return ComposerResult(handled: true, actions: actions)
+    }
+
+    private func finishManualWord(_ word: String, into actions: inout [ComposerAction]) {
+        if let change = manualSuggestion, change.accepted, word == change.replacement, config.learnFromVNIMode {
+            let prefix = recentCommittedContext.split(separator: " ").map(String.init)
+            let base = TypoCorrector.base(word)
+            let typo = base != TypoCorrector.base(change.typed)
+            if typo { coordinator.store.recordTypoChoice(typed: change.typed, corrected: word, accepted: true) }
+            coordinator.store.recordUserCorrection(baseWord: base, chosenSurface: word,
+                prev1: prefix.last, prev2: prefix.dropLast().last)
+            if config.correctionLogEnabled {
+                actions.append(.recordCorrection(CorrectionEvent(
+                    rawClause: change.typed, context: recentCommittedContext, localOutput: change.typed,
+                    finalOutput: word, action: typo ? .typoAccepted : .candidatePick, wordIndex: 0,
+                    baseWord: base, wrongSurface: change.typed, rightSurface: word, source: composingMode.rawValue
+                )))
+            }
+        } else {
+            coordinator.learnFromVNIWord(word, precedingContext: recentCommittedContext)
+        }
+        appendToRecentContext(word)
+    }
+
+    public func clearRecentContext() {
+        recentCommittedContext = ""
     }
 
     /// `Option + Space` in VNI or Telex restores diacritics on the current word.
@@ -827,7 +882,7 @@ public final class SmartComposer {
             if manualWordBuffer.isEmpty {
                 return ComposerResult(handled: true, actions: [.clearMarked])
             }
-            return ComposerResult(handled: true, actions: [.setMarked(manualWordBuffer)])
+            return manualUpdate()
         }
 
         guard !rawClause.isEmpty else { return ComposerResult(handled: false) }
@@ -951,10 +1006,21 @@ public final class SmartComposer {
     /// word, including teaching the LearningStore, and hides the popup.
     /// The popup (and its word highlight) went away: typing no longer overwrites the word.
     public func candidatePopupDidHide() {
+        if manualSuggestion?.accepted == false { manualSuggestion = nil }
         overwriteArmed = false
     }
 
     public func selectCandidate(_ surface: String) -> [ComposerAction] {
+        if config.typingMode.isManualVietnamese {
+            guard config.typingMode == composingMode, config.manualSuggestionsEnabled, config.showCandidateHUD,
+                  var suggestion = manualSuggestion, !suggestion.accepted,
+                  suggestion.typed == manualWordBuffer, suggestion.replacement == surface else { return [] }
+            suggestion.accepted = true
+            manualSuggestion = suggestion
+            manualWordBuffer = surface
+            clauseVersion &+= 1
+            return [.cancelRefinement, .setMarked(surface), .showCandidates(suggestion.presentation)]
+        }
         guard config.typingMode == .smart else { return [] }
         overwriteArmed = false
         guard let alt = focusedAlternative ?? realAlternatives(in: lastResult).last else { return [] }
@@ -976,6 +1042,12 @@ public final class SmartComposer {
     /// The popup's undo button: reverts only the pending Gemini changes when there are any, otherwise falls back
     /// to the whole-clause `⌥Esc` behaviour.
     public func undoCandidatePopup() -> [ComposerAction] {
+        if config.typingMode == composingMode, let suggestion = manualSuggestion {
+            manualSuggestion = nil
+            clauseVersion &+= 1
+            manualWordBuffer = suggestion.typed
+            return [.cancelRefinement, .hideCandidates, .setMarked(manualWordBuffer)]
+        }
         guard config.typingMode == .smart else { return [] }
         if !pendingGeminiChanges.isEmpty {
             return revertGeminiChanges()
@@ -1127,7 +1199,15 @@ public final class SmartComposer {
     /// `punctuationOrPause` idle timer fired: convert the current clause the same way `⌥Space` would, but only if
     /// the timer still refers to the live clause version and there is raw text left to convert.
     public func handleIdle(version: UInt64) -> [ComposerAction] {
-        guard config.typingMode == composingMode, version == clauseVersion, hasUnconvertedClauseText else { return [] }
+        guard config.typingMode == composingMode, version == clauseVersion else { return [] }
+        if composingMode.isManualVietnamese {
+            guard manualSuggestion == nil, let suggestion = coordinator.manualSuggestion(
+                for: manualWordBuffer, context: recentCommittedContext
+            ) else { return [] }
+            manualSuggestion = suggestion
+            return [.showCandidates(suggestion.presentation)]
+        }
+        guard hasUnconvertedClauseText else { return [] }
         return triggerManualConversion()
     }
 
@@ -1382,8 +1462,7 @@ public final class SmartComposer {
         if !manualWordBuffer.isEmpty {
             let word = manualWordBuffer
             actions.append(.commit(word))
-            coordinator.learnFromVNIWord(word, precedingContext: recentCommittedContext)
-            appendToRecentContext(word)
+            finishManualWord(word, into: &actions)
             resetBuffers(into: &actions)
             return actions
         }
@@ -1475,6 +1554,7 @@ public final class SmartComposer {
         displayedClause = ""
         lastGeminiOutput = nil
         manualWordBuffer = ""
+        manualSuggestion = nil
         lockedWords = [:]
         stableWords = [:]
         stabilityReleaseFloor = nil

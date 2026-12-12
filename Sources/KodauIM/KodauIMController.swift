@@ -95,6 +95,10 @@ final class KodauIMController: IMKInputController {
         refinementTask = nil
         cancelIdleConversion()
         hideCandidatePopup()
+        composer.clearRecentContext()
+        recentCommittedWords.removeAll()
+        activeClientObject = nil
+        MainActor.assumeIsolated { CorrectionToastController.shared.dismiss() }
         super.deactivateServer(sender)
     }
 
@@ -117,6 +121,12 @@ final class KodauIMController: IMKInputController {
         return NSRange(location: NSNotFound, length: 0)
     }
 
+    private func acceptsInput(_ sender: Any?) -> Bool {
+        guard !IsSecureEventInputEnabled() else { return false }
+        guard let id = (sender as? IMKTextInput)?.bundleIdentifier() else { return true }
+        return !runtime.config.excludedBundleIDs.contains(id)
+    }
+
     // MARK: - Main Event Handler
 
     override func handle(_ event: NSEvent!, client sender: Any!) -> Bool {
@@ -126,6 +136,18 @@ final class KodauIMController: IMKInputController {
 
         runtime.reloadConfigIfNeeded()
         activeClientObject = sender as AnyObject?
+
+        guard acceptsInput(sender) else {
+            cancelIdleConversion()
+            refinementTask?.cancel()
+            discardEditSession()
+            recentCommittedWords.removeAll()
+            composer = SmartComposer(coordinator: runtime.coordinator)
+            needsMarkedRefresh = false
+            hideCandidatePopup()
+            MainActor.assumeIsolated { CorrectionToastController.shared.dismiss() }
+            return false
+        }
 
         if event.type == .flagsChanged {
             return handleModifierFlags(event, client: sender)
@@ -164,6 +186,11 @@ final class KodauIMController: IMKInputController {
         let result = composer.handleKey(composerKey(from: event))
         apply(result.actions, client: sender)
         endEditTracking(event: event, client: sender)
+        if runtime.config.typingMode.isManualVietnamese,
+           Self.navigationKeyCodes.contains(event.keyCode) || [36, 76, 48].contains(event.keyCode) ||
+            event.modifierFlags.contains(.command) || (event.keyCode == 51 && !result.handled) {
+            composer.clearRecentContext()
+        }
         return result.handled
     }
 
@@ -345,6 +372,7 @@ final class KodauIMController: IMKInputController {
             guard let self else { return }
             self.idleConversionTask = nil
             guard let client = self.activeClientObject else { return }
+            guard self.acceptsInput(client) else { return }
             let actions = self.composer.handleIdle(version: version)
             guard !actions.isEmpty else { return }
             // Out-of-key-event path: Chromium/Electron defer the marked-text update to the next keystroke.
@@ -374,26 +402,26 @@ final class KodauIMController: IMKInputController {
             let popup = CandidatePopupController.shared
             popup.onSelectCandidate = { [weak self] surface in
                 MainActor.assumeIsolated {
-                    guard let self, let client = self.activeClientObject else { return }
+                    guard let self, let client = self.activeClientObject, self.acceptsInput(client) else { return }
                     self.applyOutsideKeyEvent(self.composer.selectCandidate(surface), client: client)
                 }
             }
             popup.onUndo = { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self, let client = self.activeClientObject else { return }
+                    guard let self, let client = self.activeClientObject, self.acceptsInput(client) else { return }
                     self.applyOutsideKeyEvent(self.composer.undoCandidatePopup(), client: client)
                 }
             }
             // "Thêm…" / "Gõ từ khác" chips mirror `⌥6` / `⌥E` for the focused word.
             popup.onExpand = { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self, let client = self.activeClientObject else { return }
+                    guard let self, let client = self.activeClientObject, self.acceptsInput(client) else { return }
                     self.applyOutsideKeyEvent(self.composer.expandFocusedCandidates(), client: client)
                 }
             }
             popup.onEditWord = { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self, let client = self.activeClientObject else { return }
+                    guard let self, let client = self.activeClientObject, self.acceptsInput(client) else { return }
                     self.applyOutsideKeyEvent(self.composer.editFocusedWord(), client: client)
                 }
             }
@@ -436,7 +464,8 @@ final class KodauIMController: IMKInputController {
 
     private func presentCandidatePopup(_ presentation: CandidatePresentation, client sender: Any!, inKeyEvent: Bool = true) {
         let marked = composer.markedText
-        if !marked.isEmpty, inKeyEvent || !isAsyncUnsafeClient(sender) {
+        guard acceptsInput(sender) else { return }
+        if presentation.manualSuggestion == nil, !marked.isEmpty, inKeyEvent || !isAsyncUnsafeClient(sender) {
             popupHighlightRange = presentation.focusedRange
             setMarked(marked, highlight: presentation.focusedRange, client: sender)
         }
@@ -672,123 +701,28 @@ final class KodauIMController: IMKInputController {
     override func menu() -> NSMenu! {
         runtime.reloadConfigIfNeeded()
         let config = runtime.config
-        let stats = runtime.coordinator.currentStats()
         let menu = NSMenu(title: "Kodau")
-
-        let header = NSMenuItem(
-            title: config.isInputEnabled ? config.typingMode.displayName : "Bộ gõ Kodau đang tắt",
-            action: nil,
-            keyEquivalent: ""
-        )
-        header.isEnabled = false
-        menu.addItem(header)
-
-        let statsPct = Int((stats.offlineHitRate * 100).rounded())
-        let statsItem = NSMenuItem(
-            title: "Đã học \(stats.uniqueWordsLearned) từ · Offline \(statsPct)% · \(config.geminiModel)",
-            action: nil,
-            keyEquivalent: ""
-        )
-        statsItem.isEnabled = false
-        menu.addItem(statsItem)
-        menu.addItem(.separator())
-
-        let shortcutsHint = NSMenuItem(
-            title: "⌃⇧Space đổi chế độ gõ · ⌃⇧M đổi cách thêm dấu",
-            action: nil,
-            keyEquivalent: ""
-        )
-        shortcutsHint.isEnabled = false
-        menu.addItem(shortcutsHint)
-        menu.addItem(.separator())
-
-        let toggleInputItem = NSMenuItem(
-            title: config.isInputEnabled ? "Tắt bộ gõ" : "Bật bộ gõ",
-            action: #selector(toggleInput(_:)),
-            keyEquivalent: ""
-        )
-        toggleInputItem.target = self
-        menu.addItem(toggleInputItem)
-
-        // Typing mode items
-        for mode in TypingMode.allCases {
-            let item = NSMenuItem(
-                title: mode.displayName,
-                action: #selector(selectTypingMode(_:)),
-                keyEquivalent: ""
-            )
+        for command in KodauMenu.commands {
+            let action: Selector
+            switch command {
+            case .settings: action = #selector(openSettingsAction(_:))
+            case .toggle: action = #selector(toggleInput(_:))
+            case .mode: action = #selector(selectTypingMode(_:))
+            case .separator:
+                menu.addItem(.separator())
+                continue
+            }
+            let item = menu.addItem(withTitle: command.title(for: config), action: action, keyEquivalent: "")
             item.target = self
-            item.representedObject = mode.rawValue
-            item.state = (config.typingMode == mode) ? .on : .off
-            menu.addItem(item)
+            if case .mode(let mode) = command {
+                item.representedObject = mode.rawValue
+                item.state = config.typingMode == mode ? .on : .off
+            }
         }
-
-        menu.addItem(.separator())
-
-        // Conversion trigger mode items (Automatic / Punctuation & pause / Manual Option+Space)
-        let triggerHeader = NSMenuItem(
-            title: "Chế độ thêm dấu (⌥Space luôn thêm dấu ngay) · ⌃⇧M xoay vòng",
-            action: nil,
-            keyEquivalent: ""
-        )
-        triggerHeader.isEnabled = false
-        menu.addItem(triggerHeader)
-
-        for triggerMode in ConversionTriggerMode.allCases {
-            let item = NSMenuItem(
-                title: triggerMode.displayName,
-                action: #selector(selectTriggerMode(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = triggerMode.rawValue
-            item.state = (config.triggerMode == triggerMode) ? .on : .off
-            menu.addItem(item)
-        }
-
-        menu.addItem(.separator())
-
-        // Opt-in typo fixing (Gemini may fix clear misspellings, word-for-word)
-        let typoItem = NSMenuItem(
-            title: "Sửa mạnh tay (có thể dùng Gemini)",
-            action: #selector(toggleFixTypos(_:)),
-            keyEquivalent: ""
-        )
-        typoItem.target = self
-        typoItem.state = config.fixTyposEnabled ? .on : .off
-        menu.addItem(typoItem)
-
-        menu.addItem(.separator())
-
-        // Brain strategy items
-        for strategy in BrainStrategy.allCases {
-            let item = NSMenuItem(
-                title: strategy.displayName,
-                action: #selector(selectBrainStrategy(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = strategy.rawValue
-            item.state = (config.brainStrategy == strategy) ? .on : .off
-            menu.addItem(item)
-        }
-
-        menu.addItem(.separator())
-
-        let openDashboard = NSMenuItem(
-            title: "Mở Bảng điều khiển Kodau & Gemini API Key...",
-            action: #selector(openDashboardAction(_:)),
-            keyEquivalent: ""
-        )
-        openDashboard.target = self
-        menu.addItem(openDashboard)
-
         return menu
     }
 
-    /// InputMethodKit does not pass the NSMenuItem to input-menu actions: it passes a dictionary that holds the
-    /// item under `kIMKCommandMenuItemName`. Reading `representedObject` straight off that sender silently failed,
-    /// so picking VNI / a trigger mode / a strategy in the Kodau input menu never saved.
+    /// InputMethodKit wraps the menu item in a dictionary when forwarding a command.
     static func menuItem(from sender: Any?) -> NSMenuItem? {
         if let item = sender as? NSMenuItem { return item }
         if let info = sender as? [String: Any] { return info[kIMKCommandMenuItemName] as? NSMenuItem }
@@ -818,24 +752,8 @@ final class KodauIMController: IMKInputController {
         MainActor.assumeIsolated { CorrectionToastController.shared.dismiss() }
     }
 
-    @objc private func selectTriggerMode(_ sender: Any?) {
-        guard let raw = Self.menuItem(from: sender)?.representedObject as? String,
-              let triggerMode = ConversionTriggerMode(rawValue: raw) else { return }
-        runtime.updateConfig { $0.triggerMode = triggerMode }
-    }
-
-    @objc private func toggleFixTypos(_ sender: Any?) {
-        runtime.updateConfig { $0.fixTyposEnabled.toggle() }
-    }
-
-    @objc private func selectBrainStrategy(_ sender: Any?) {
-        guard let raw = Self.menuItem(from: sender)?.representedObject as? String,
-              let strategy = BrainStrategy(rawValue: raw) else { return }
-        runtime.updateConfig { $0.brainStrategy = strategy }
-    }
-
-    @objc private func openDashboardAction(_ sender: Any?) {
-        runtime.openDashboardApp()
+    @objc private func openSettingsAction(_ sender: Any?) {
+        runtime.openSettings()
     }
 }
 
@@ -950,7 +868,8 @@ extension KodauIMController {
     fileprivate func finalizeEditSession(client sender: Any!) {
         guard let session = editSession else { return }
         discardEditSession()
-        guard session.typed, runtime.config.learnFromEditsEnabled, runtime.config.isInputEnabled else { return }
+        guard session.typed, runtime.config.learnFromEditsEnabled, runtime.config.isInputEnabled,
+              Date().timeIntervalSince(session.startedAt) <= Self.editSessionMaxAge, acceptsInput(sender) else { return }
         guard let client = (sender as? IMKTextInput) ?? (activeClientObject as? IMKTextInput) else { return }
 
         let edited = readWord(client: client, around: session.lastLocation)
@@ -963,7 +882,12 @@ extension KodauIMController {
         var caretRect = NSRect.zero
         _ = client.attributes(forCharacterIndex: max(0, session.lastLocation - 1), lineHeightRectangle: &caretRect)
         MainActor.assumeIsolated {
-            CorrectionToastController.shared.show(candidate, near: caretRect)
+            guard !runtime.config.protectedWords.contains(where: {
+                EditCorrectionDetector.baseForm($0) == candidate.baseWord
+            }) else { return }
+            let automatic = runtime.config.autoLearnEdits &&
+                EditCorrectionDetector.canLearnAutomatically(original: session.original, edited: edited)
+            CorrectionToastController.shared.show(candidate, near: caretRect, automatic: automatic)
         }
     }
 

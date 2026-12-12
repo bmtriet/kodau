@@ -88,6 +88,16 @@ public final class LearningStore: @unchecked Sendable {
             try execLocked("PRAGMA synchronous=NORMAL;")
             try execLocked("PRAGMA busy_timeout=3000;")
             try execLocked("""
+                CREATE TABLE IF NOT EXISTS explicit_choices (
+                    base_word TEXT NOT NULL,
+                    prev1 TEXT NOT NULL,
+                    prev2 TEXT NOT NULL,
+                    next_base TEXT NOT NULL,
+                    surface TEXT NOT NULL,
+                    PRIMARY KEY(base_word, prev1, prev2, next_base)
+                ) WITHOUT ROWID;
+                """)
+            try execLocked("""
                 CREATE TABLE IF NOT EXISTS typo_choices (
                     typed TEXT NOT NULL,
                     corrected TEXT NOT NULL,
@@ -406,6 +416,20 @@ public final class LearningStore: @unchecked Sendable {
 
         queue.sync {
             inTransactionLocked {
+                // Observations and model answers never enter this table. Only the latest
+                // explicit choice in the same context can override an older sentence.
+                if !trimmedPrev1.isEmpty || !nextBase.isEmpty {
+                    let sql = "INSERT OR REPLACE INTO explicit_choices VALUES (?, ?, ?, ?, ?);"
+                    var stmt: OpaquePointer?
+                    if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+                        defer { sqlite3_finalize(stmt) }
+                        let p2 = prev2?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+                        for (i, value) in [cleanBase, trimmedPrev1, p2, nextBase, cleanSurface].enumerated() {
+                            bindText(stmt, index: Int32(i + 1), value: value)
+                        }
+                        sqlite3_step(stmt)
+                    }
+                }
                 // Weak global prior only (no user_verified flag => never acts as a context-free replace rule).
                 upsertUnigramLocked(
                     baseWord: cleanBase,
@@ -1029,6 +1053,10 @@ public final class LearningStore: @unchecked Sendable {
         queue.sync {
             inTransactionLocked {
                 deleteWithTwoParamsLocked(
+                    sql: "DELETE FROM explicit_choices WHERE base_word = ? AND surface = ?;",
+                    p1: base, p2: surface
+                )
+                deleteWithTwoParamsLocked(
                     sql: "DELETE FROM unigrams WHERE base_word = ? AND surface = ?;",
                     p1: base,
                     p2: surface
@@ -1200,6 +1228,7 @@ public final class LearningStore: @unchecked Sendable {
     public func resetAllData() {
         queue.sync {
             inTransactionLocked {
+                _ = try? execLocked("DELETE FROM explicit_choices;")
                 _ = try? execLocked("DELETE FROM typo_choices;")
                 _ = try? execLocked("DELETE FROM unigrams;")
                 _ = try? execLocked("DELETE FROM bigrams;")
@@ -1808,6 +1837,28 @@ public final class LearningStore: @unchecked Sendable {
 
     // MARK: - User-Verified Context Decisions
 
+    /// A specific choice takes precedence over counts. A correction learned with no second
+    /// left neighbour also applies at the end of a longer prefix, never across a new right neighbour.
+    func explicitSurface(prev2: String?, prev1: String?, baseWord: String, nextBase: String?) -> String? {
+        let left = prev1?.lowercased() ?? ""
+        let right = nextBase.map(TypoCorrector.base) ?? ""
+        guard !left.isEmpty || !right.isEmpty else { return nil }
+        return queue.sync {
+            let sql = """
+                SELECT surface FROM explicit_choices
+                WHERE base_word = ? AND prev1 = ? AND prev2 IN (?, '') AND next_base = ?
+                ORDER BY length(prev2) DESC LIMIT 1;
+                """
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
+            defer { sqlite3_finalize(stmt) }
+            for (i, value) in [TypoCorrector.base(baseWord), left, prev2?.lowercased() ?? "", right].enumerated() {
+                bindText(stmt, index: Int32(i + 1), value: value)
+            }
+            return sqlite3_step(stmt) == SQLITE_ROW ? columnText(stmt, index: 0) : nil
+        }
+    }
+
     /// The surface the user explicitly taught for `baseWord` in this exact context, or `nil` when untaught or
     /// ambiguous. Only specific evidence counts: a verified trigram, a verified right-context (`next_bigrams`), or
     /// a verified left bigram after a real word (a bare sentence-start `<s>` bigram alone is too broad). When the
@@ -1815,6 +1866,9 @@ public final class LearningStore: @unchecked Sendable {
     public func userVerifiedSurface(prev2: String?, prev1: String?, baseWord: String, nextBase: String?) -> String? {
         let base = VNIEngine.stripDiacritics(baseWord).lowercased()
         guard !base.isEmpty else { return nil }
+        if let chosen = explicitSurface(prev2: prev2, prev1: prev1, baseWord: base, nextBase: nextBase) {
+            return chosen
+        }
         var scores: [String: Int] = [:]
         func add(_ cands: [(surface: String, count: Int, userVerified: Bool)], weight: Int) {
             for cand in cands where cand.userVerified {
@@ -1847,7 +1901,7 @@ public final class LearningStore: @unchecked Sendable {
     /// Rewrites every word of `text` whose surface contradicts a decision the user explicitly taught in that
     /// context (see `userVerifiedSurface`). Punctuation, spacing and casing are preserved. Returns the new text and
     /// the indexes of the words it changed.
-    public func enforceUserVerifiedChoices(in text: String, precedingContext: String) -> (text: String, changed: [Int]) {
+    public func enforceUserVerifiedChoices(in text: String, precedingContext: String, explicitOnly: Bool = false) -> (text: String, changed: [Int]) {
         let segments = TextSegmenter.segment(text)
         let words = segments.filter(\.isWord).map(\.raw)
         guard !words.isEmpty else { return (text, []) }
@@ -1863,7 +1917,8 @@ public final class LearningStore: @unchecked Sendable {
                 ? words[idx - 2].lowercased()
                 : (idx == 1 ? context.last : (context.count >= 2 ? context[context.count - 2] : nil))
             let nextBase = idx + 1 < words.count ? VNIEngine.stripDiacritics(words[idx + 1]).lowercased() : nil
-            guard let taught = userVerifiedSurface(prev2: prev2, prev1: prev1, baseWord: base, nextBase: nextBase),
+            let choice = explicitOnly ? explicitSurface : userVerifiedSurface
+            guard let taught = choice(prev2, prev1, base, nextBase),
                   taught != word.lowercased(),
                   Self.surface(taught, matchesBase: base) else { continue }
             replacements[idx] = VietnamesePhonology.preserveCasing(from: word, to: taught)

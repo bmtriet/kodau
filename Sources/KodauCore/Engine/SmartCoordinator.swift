@@ -270,7 +270,7 @@ public final class SmartCoordinator: @unchecked Sendable {
             let source: ConversionSource = mode == .telex ? .telexOverride : .vniOverride
             if manualPass.didConvertAny {
                 if cfg.learnFromVNIMode {
-                    store.learnFromText(manualPass.output, source: mode.rawValue, userVerified: true)
+                    store.learnFromText(manualPass.output, source: mode.rawValue, userVerified: false)
                 }
                 store.recordConversionEvent(source: source)
             }
@@ -598,7 +598,7 @@ public final class SmartCoordinator: @unchecked Sendable {
             surface: target,
             prev1: prev1,
             prev2: prev2,
-            userVerified: true
+            userVerified: false
         )
     }
 

@@ -6,6 +6,10 @@ import KodauCore
 public struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
 
+    private enum GroupName: String, CaseIterable {
+        case typing = "Bộ gõ", keys = "Phím tắt", brain = "AI và offline", system = "Hệ thống", advanced = "Nâng cao"
+    }
+    @State private var category: GroupName = .typing
     @State private var protectedWordsInput = ""
     @State private var newBundleID: String = ""
     @State private var showResetConfirm: Bool = false
@@ -27,15 +31,34 @@ public struct SettingsView: View {
     public init() {}
 
     public var body: some View {
-        PageScaffold("Cài đặt") {
+        PageScaffold("Cài đặt", subtitle: "Tùy chỉnh bộ gõ và cách Kodau xử lý văn bản.") {
+            AuraSegments(items: GroupName.allCases, selection: $category) { $0.rawValue }
+                .padding(.horizontal, Space.lg)
             Form {
-                typingSection
-                shortcutsSection
-                brainSection
-                inputSourceSection
-                advancedSection
-                dataSection
+                if category == .typing {
+                    typingSection
+                    Section {
+                        Button { appState.selectedTab = .voice } label: {
+                            HStack {
+                                Label("Nhập bằng giọng nói", systemImage: "waveform").foregroundStyle(Aura.ice)
+                                Spacer()
+                                Text(appState.voice.model.title).foregroundStyle(Aura.muted)
+                                Image(systemName: "chevron.right").foregroundStyle(Aura.dim)
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                } else if category == .keys {
+                    shortcutsSection
+                } else if category == .brain {
+                    brainSection
+                } else if category == .system {
+                    inputSourceSection
+                } else {
+                    advancedSection
+                    dataSection
+                }
             }
+            .id(category)
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
         }
@@ -102,14 +125,28 @@ public struct SettingsView: View {
                 }
             }
 
-            Toggle("Popup gợi ý từ sau khi thêm dấu", isOn: Binding(
+            Toggle("Hiện thanh gợi ý sửa từ", isOn: Binding(
                 get: { appState.config.showCandidateHUD },
                 set: {
                     appState.config.showCandidateHUD = $0
                     appState.saveConfig()
                 }
             ))
-            .help("Thanh nhỏ ở đáy màn hình để chọn từ khác. Tắt cũng không ảnh hưởng ⌥1…5 và ⌥Esc.")
+            .help("Hiện các lựa chọn khi gõ Thông minh và gợi ý sửa nhanh khi dùng VNI hoặc Telex.")
+
+            if appState.config.showCandidateHUD {
+                Toggle(isOn: Binding(
+                    get: { appState.config.manualSuggestionsEnabled },
+                    set: { appState.config.manualSuggestionsEnabled = $0; appState.saveConfig() }
+                )) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Gợi ý sửa nhanh trong VNI và Telex")
+                        Text("Dừng gõ để xem. Nhấn ⌥1 để chọn, ⌥Esc để hoàn tác trước khi chốt từ.")
+                            .font(Typography.caption).foregroundStyle(Aura.muted)
+                    }
+                }
+                .help("Xử lý trên máy. Gõ tiếp hoặc nhấn dấu cách để giữ nguyên từ đang gõ.")
+            }
 
             Toggle("Cho phép gõ số VNI trong chế độ Thông minh", isOn: Binding(
                 get: { appState.config.inlineVNIOverrideEnabled },
@@ -400,7 +437,7 @@ public struct SettingsView: View {
         } header: {
             Text("AI & Offline")
         } footer: {
-            Text("Kodau luôn thêm dấu được khi offline; Gemini chỉ giúp học nhanh hơn.")
+            Text("Hạn mức trên áp dụng cho thêm dấu. Chép lời có chi phí riêng và tạm dừng khi chọn 100% offline.")
         }
     }
 
@@ -435,14 +472,21 @@ public struct SettingsView: View {
             }
             .help(kodauIMStatusCaption)
 
-            Toggle("Luôn hiện mục Kodau trên thanh menu", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { appState.config.alwaysShowMenuBarIcon },
                 set: {
                     appState.config.alwaysShowMenuBarIcon = $0
                     appState.saveConfig()
                 }
-            ))
-            .help("Mục riêng của ứng dụng Kodau. macOS quản lý mục Nguồn nhập.")
+            )) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Hiện biểu tượng riêng của Kodau")
+                    Text("Nhấp đúp để mở Cài đặt. Nhấp chuột phải để mở menu ngay.")
+                        .font(Typography.caption)
+                        .foregroundStyle(Aura.muted)
+                }
+            }
+            .help("Biểu tượng này nằm trên thanh menu, độc lập với nguồn nhập của macOS.")
 
             LabeledContent("Chữ trên thanh menu") {
                 TextField("Tự động", text: $menuBarTitleInput)
@@ -518,7 +562,20 @@ public struct SettingsView: View {
                     appState.saveConfig()
                 }
             ))
-            .help("Hiện thông báo xác nhận ở đáy màn hình, ⌥↩ để học.")
+            .help("Chọn Học từ này hoặc nhấn ⌥↩ để xác nhận.")
+
+            if appState.config.learnFromEditsEnabled {
+                Toggle(isOn: Binding(
+                    get: { appState.config.autoLearnEdits },
+                    set: { appState.config.autoLearnEdits = $0; appState.saveConfig() }
+                )) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Tự nhớ khi chỉ sửa dấu trong cùng ngữ cảnh")
+                        Text("Có 5 giây để hoàn tác. Kodau vẫn hỏi khi thiếu ngữ cảnh.")
+                            .font(Typography.caption).foregroundStyle(Aura.muted)
+                    }
+                }
+            }
 
             settingRow(
                 title: "Ghi nhật ký lỗi thêm dấu (chỉ trên máy)",
