@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#06050e"><link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/be700.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="assets/phim.webp" as="image">
 <link rel="stylesheet" href="style.css?v=author"><script defer src="engine.js"></script><script defer src="site.js?v=voice"></script>
+<link rel="stylesheet" href="agent.css"><script defer src="agent.js"></script>
 </head><body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.05.4c.25 1.48-.44 3.2-1.25 4.16-.9 1.1-2.4 1.94-3.93 1.8-.16-1.43.53-3.01 1.38-4 .94-1.08 2.5-1.87 3.8-1.96ZM20.9 8.5c-3.69 2.22-3.52 7.08.55 8.74-.49 1.49-1.13 2.79-2.03 4-1.13 1.54-2.17 2.66-3.97 2.1-1.54-.48-2.74-1.31-5.45-.18-1.83.75-2.76.42-4.3-1.52C2.27 17.25.71 10.84 4.62 7.82 6.33 6.5 8.09 6.14 10.4 7.1c1.97.82 2.1.5 4.3-.21 2.47-.81 4.81-.34 6.2 1.61Z"/></symbol>
@@ -39,6 +40,7 @@
 <p>Giữ <strong>Control + Option + D</strong> và nói. Thả phím, koDau chép lời ngay tại con trỏ. Khi bạn gõ, koDau tự thêm dấu theo ngữ cảnh.</p>
 <div class="actions"><button class="btn primary" data-film="0"><svg><use href="#play"/></svg>Xem chép lời</button>
 <a class="btn film" id="try" href="#go-thu"><svg><use href="#board"/></svg>Gõ thử ngay</a></div>
+<a class="agent-entry" href="cai-bang-agent.html"><svg aria-hidden="true"><use href="#shine"/></svg>Cài bằng AI agent <span aria-hidden="true">→</span></a>
 </div>
 <div class="sculpture" aria-hidden="true"><div class="light"></div>
 <div class="keys"><div class="key mainKey"></div><div class="key keyD"></div><div class="key keyO"></div></div>
@@ -98,6 +100,7 @@
 <section class="wrap offer"><div><div class="eyebrow">Free &amp; Premium</div><h2>500 từ đầu tiên miễn phí.</h2><p>Vẫn gõ bình thường khi đầy. Mở giới hạn học từ mới với Premium trọn đời, giá mở bán 79.000 ₫.</p></div><a class="btn primary" href="premium.html">Xem các gói</a></section>
 <section id="hoi-dap" class="wrap block reveal"><div><div class="eyebrow">Hỏi đáp</div><h2>Trước khi cài.</h2></div>
 <div class="answers">
+<details><summary>Có thể nhờ AI agent cài koDau không?</summary><p>Có. <a href="cai-bang-agent.html">Chép liên kết hướng dẫn cho agent</a> rồi dán vào chat. Agent có thể hỗ trợ tải và kiểm tra bộ cài tùy quyền trên Mac. Bạn tự xác nhận cài đặt và nhập khóa trong koDau. Nếu chỉ cần gõ ngoại tuyến, bạn có thể bỏ qua Gemini.</p></details>
 <details><summary>Làm sao để đọc thay cho gõ?</summary><p>Trên Mac, kết nối koDau với <a href="gemini.html">khóa API Gemini</a>, cho phép dùng mic và đặt con trỏ vào ô nhập văn bản. Giữ Control + Option + D khi nói rồi thả ra. Để rảnh tay, bấm tổ hợp này một lần để bắt đầu và bấm lần nữa để dừng. Chép lời cần mạng.</p></details>
 <details><summary>Free học được bao nhiêu từ?</summary><p>Free học tối đa 500 từ gốc cá nhân. “Bán” và “bạn” dùng chung một chỗ. Khi đã đầy, bạn vẫn gõ được và dùng toàn bộ từ cũ. Xóa dữ liệu không đặt lại hạn mức đã đạt. <a href="premium.html">Xem Free và Premium</a>.</p></details>
 <details><summary>Tôi có cần tạo khóa Gemini API không?</summary><p>Để thêm dấu hoặc chép lời bằng Gemini, bạn cần khóa riêng từ Google AI Studio. <a href="gemini.html">Xem cách tạo khóa và kết nối koDau</a>. Nếu chỉ gõ VNI, Telex hoặc dùng từ điển ngoại tuyến, bạn có thể bỏ qua.</p></details>
@@ -118,6 +121,11 @@
 <dialog id="setup" aria-labelledby="installtitle"><div class="dialogbar"><b>koDau cho macOS 14+</b><button class="round close" aria-label="Đóng"><svg><use href="#close"/></svg></button></div>
 <div class="steps"><h2 id="installtitle">koDau 1.2.0 · Beta 5</h2>
 <p>macOS 14 trở lên · Apple Silicon và Intel · 5.9 MB</p>
+<div class="agent-card">
+<div class="agent-caption"><svg aria-hidden="true"><use href="#shine"/></svg>Cài bằng AI agent</div>
+<div class="copy-tools"><button class="btn film" data-copy="link">Chép liên kết cho agent</button><a href="cai-bang-agent.html">Xem cách cài →</a></div>
+<div class="copy-state" role="status">Dán liên kết vào chat với agent. Chỉ nhập khóa trong koDau.</div>
+</div>
 <p class="plan-link"><strong>Một bộ cài cho Free và Premium.</strong> Máy mới bắt đầu với Free, học tối đa 500 từ gốc. Để học thêm, vào <strong>Từ điển → Kích hoạt Premium</strong>. <a href="premium.html">Xem gói Premium trọn đời 79.000 ₫</a></p>
 <p class="api-note"><strong>Dùng Gemini cần khóa API riêng.</strong> Tạo khóa trên Google AI Studio rồi dán vào ứng dụng koDau. Google có thể tính phí. Gõ ngoại tuyến không cần khóa.<br><a href="gemini.html" target="_blank" rel="noopener">Hướng dẫn tạo khóa Gemini ↗</a></p>
 <p class="notice"><strong>Bộ cài beta chưa ký bằng Developer ID và chưa được Apple công chứng.</strong> macOS có thể chặn cài đặt. Nếu bị chặn, hãy chờ bản đã ký và giữ nguyên cài đặt bảo mật.</p>

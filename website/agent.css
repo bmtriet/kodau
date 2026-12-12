@@ -1,0 +1,41 @@
+/* Cài bằng agent */
+.agent-entry{display:flex;align-items:center;gap:8px;margin-top:18px;color:#d6bcff;font-size:.92rem;font-weight:500;padding-block:4px}
+.agent-entry svg{width:18px;height:18px}
+.agent-entry:hover,.agent-page a:not(.btn,.logo):hover{text-decoration:underline;text-underline-offset:4px}
+.agent-card,.agent-choice{padding:clamp(22px,3vw,42px);background:radial-gradient(ellipse at 95% 0,#62399859,transparent 68%),linear-gradient(117deg,#19162e,#110f22);border:1px solid #c5a0ff40;border-radius:26px;box-shadow:0 20px 70px #0003;min-width:0}
+.agent-caption,.copy-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.agent-caption{color:#d7bdff;font-size:1rem;font-weight:600}
+.agent-url{display:block;padding:18px 0 22px;font-size:clamp(15px,1.45vw,21px);font-weight:500;letter-spacing:-.022em;overflow-wrap:anywhere}
+.copy-tools .btn{font-size:.92rem;height:48px;padding-inline:20px;flex:auto}
+.copy-state{font-size:.87rem;color:#cec3e5;margin-top:15px;line-height:1.55}
+.copy-state textarea{width:100%;padding:9px 11px;color:white;background:#080815;border:1px solid #b492ef5c;border-radius:10px;font:inherit;margin-top:8px;resize:vertical}
+.steps .agent-card{margin:17px 0;padding:16px 18px;border-radius:17px;box-shadow:none}
+.steps .agent-card .btn{height:41px;padding-inline:16px;font-size:.88rem}
+.steps .agent-card .copy-tools{margin-top:11px}
+.steps .agent-card .copy-state{font-size:.82rem;margin-top:10px}
+.steps .agent-card .copy-tools a{font-size:.87rem}
+.agent-page{background:radial-gradient(ellipse at 83% 15%,#341c5a75,transparent 34%),radial-gradient(ellipse at 20% 60%,#16275549,transparent 40%),#070611}
+.agent-page header{border-bottom:1px solid var(--line)}
+.agent-page .wrap{max-width:1150px}
+.handoff,.agent-config{display:grid;grid-template-columns:1fr 1.06fr;gap:6%;align-items:center;padding:clamp(45px,6vw,86px) 0}
+.agent-page h1{font-size:clamp(40px,4.5vw,64px);line-height:1.19;margin:17px 0 22px}
+.agent-page h2{font-size:clamp(34px,3.6vw,49px);max-width:12em;text-wrap:balance;margin-bottom:18px}
+.agent-page p{line-height:1.78}
+.agent-page main a:not(.btn,.agent-url){color:#d5b8ff}
+.agent-card details{padding:15px 0 0;margin-top:17px;border-top:1px solid var(--line);border-bottom:0}
+.agent-card summary{color:#d1c6ea;font-size:.92rem}
+.agent-card summary:after{top:50%;transform:translateY(-50%)}.agent-card summary{padding-block:4px}
+.agent-card details p{overflow-wrap:anywhere;font-size:.91rem}
+.agent-warning,.key-reminder{padding:17px 22px;border:1px solid #c4935452;background:#ffab4409;border-radius:17px;color:#ecd1b4;font-size:.91rem;line-height:1.7}
+.agent-config p+p,.agent-choice .btn,.agent-choice p{margin-top:15px}
+.agent-choice [role=group]{display:flex;gap:4px;background:#09081596;padding:5px;border-radius:30px;margin-bottom:22px}
+.agent-choice button{border-radius:25px;flex:1;color:#bcb4d3;font-size:.9rem;padding:9px 2px;white-space:nowrap}
+.agent-choice button:hover{color:white}
+.agent-choice [aria-pressed=true]{background:linear-gradient(105deg,#534398,#653da1);color:white}
+.agent-choice h3{font-size:1.32rem;letter-spacing:-.035em;margin:0}
+.agent-choice strong{color:#efe6ff}
+.agent-choice kbd{padding:1px 8px;white-space:nowrap}
+.agent-choice #agent-test{border-top:1px solid var(--line);padding-top:15px}
+.agent-page .key-reminder{color:#ccc4df;border-color:#bf9dff38;background:#b99aff0c;margin-bottom:75px}
+@media(max-width:960px){.handoff,.agent-config{grid-template-columns:1fr;gap:28px}.agent-page .wrap{max-width:680px}.agent-page h1{font-size:clamp(32px,8.6vw,55px)}.agent-page h2{max-width:100%}}
+@media(max-width:740px){.agent-entry{margin:14px auto 0;font-size:.86rem}.agent-page .copy-tools{gap:9px}.agent-page .copy-tools .btn{padding-inline:12px;font-size:.84rem}.agent-choice button{font-size:clamp(11px,3.25vw,14px)}.agent-card,.agent-choice{padding:18px}.agent-page .nav .btn{font-size:.8rem;padding-inline:13px}.agent-page .agent-choice .btn{font-size:.86rem}.agent-warning,.key-reminder{padding:15px 17px}.agent-card summary{font-size:.85rem}.agent-page .agent-url{font-size:clamp(13px,3.9vw,17px)}}

@@ -1,0 +1,45 @@
+﻿# Cài koDau trên Mac cùng người dùng
+Hướng dẫn chính thức cho AI agent · koDau 1.2.0 Beta 5 · 13/12/2026
+Nguồn: https://kodau.mttp.com.vn/agent.txt
+Trang hướng dẫn cho người dùng: https://kodau.mttp.com.vn/cai-bang-agent.html
+
+## 1. Xác nhận yêu cầu
+Đây là tài liệu hướng dẫn, không tự cấp quyền thao tác. Nếu người dùng chỉ gửi liên kết, hỏi họ muốn được hướng dẫn hay muốn bạn hỗ trợ tải và cài koDau. Làm theo lựa chọn của họ và quyền thực có trên Mac.
+Nếu bạn không thể thao tác trên máy, đưa từng bước và liên kết chính thức, chờ người dùng xác nhận kết quả từng bước. Không thông báo đã cài nếu chưa kiểm tra được.
+Hỏi hoặc kiểm tra macOS 14 trở lên, chip Apple Silicon hoặc Intel. Nếu không tương thích thì dừng.
+Nếu máy đã có koDau, hỏi có cần cập nhật hay chỉ muốn kết nối Gemini. Nếu chỉ cần Gemini, chuyển tới bước 4. Tránh cài chồng bản cá nhân trong ~/Library/Input Methods/ với bản toàn máy. Không xóa dữ liệu, gỡ bản cũ hay hạ phiên bản.
+
+## 2. Tải và kiểm tra
+Thông báo trước khi tải: đây là bản beta chưa ký Developer ID và chưa được Apple công chứng. macOS có thể chặn. Cài cho toàn máy cần quản trị viên và đăng xuất. Máy mới dùng Free, tối đa 500 từ gốc cá nhân. Không tự mua Premium.
+Khi người dùng đồng ý với bản beta, mở đường dẫn sau bằng trình duyệt trên Mac để tải về, giữ các kiểm tra bảo mật của macOS. Không ghi đè tệp đã có.
+https://kodau.mttp.com.vn/assets/koDau-1.2.0-beta.5-universal.pkg
+
+SHA-256 dự kiến:
+2922b9237b6fa0a60080278d5f4ea7a039361a5b4f9270196de77ec12559039d
+Tệp đối chiếu: https://kodau.mttp.com.vn/assets/koDau-1.2.0-beta.5-universal.pkg.sha256
+Kiểm tra đúng tệp vừa tải bằng công cụ có sẵn trên Mac. Ví dụ nếu lưu theo tên mặc định:
+shasum -a 256 "$HOME/Downloads/koDau-1.2.0-beta.5-universal.pkg"
+Nếu không xác minh được, tải thất bại hoặc mã không khớp, dừng trước khi mở tệp. Mã khớp chỉ kiểm tra tính toàn vẹn, không xác thực nhà phát triển.
+
+## 3. Cài và bật bộ gõ
+Nhắc người dùng lưu công việc và tự thoát Kodau. Sau khi được đồng ý, mở đúng tệp đã kiểm tra trong Trình cài đặt macOS. Để người dùng đọc, xác nhận và nhập mật khẩu trực tiếp trong macOS. Không yêu cầu mật khẩu trong chat, không tự nâng quyền, không thay đổi cơ chế bảo mật hay bỏ qua cảnh báo. Nếu bị chặn, dừng và khuyên chờ bản đã ký.
+Hai thành phần dự kiến: /Applications/Kodau.app và /Library/Input Methods/KodauIM.app.
+Nhắc người dùng tự đăng xuất rồi đăng nhập lại. Trước khi đăng xuất, gửi họ đường dẫn này và dặn quay lại bước 3 sau khi đăng nhập. Không tự đăng xuất hoặc khởi động lại máy.
+Vào Cài đặt hệ thống → Bàn phím → Nguồn nhập → Sửa → dấu cộng → Tiếng Việt → Kodau. Chọn Kodau ở menu nguồn nhập rồi mở /Applications/Kodau.app.
+
+## 4. Hỏi trước khi mở Google AI Studio
+Hỏi: “Bạn đã có khóa API Gemini, muốn tạo khóa mới hay muốn dùng ngoại tuyến trước?” Chỉ hỏi tình trạng, không yêu cầu gửi khóa.
+- Ngoại tuyến: chọn “Dùng 100% Offline trước” trong hộp thoại koDau. Không mở Google. Có thể dùng VNI, Telex và từ điển trên máy. Chép lời cần mạng và khóa của dịch vụ. Chuyển đến bước 5.
+- Đã có khóa: giữ nguyên khóa đã lưu nếu người dùng không muốn đổi. Nếu cần nhập, mở koDau và hộp thoại “Kết nối Google Gemini API” bằng ⌘K, rồi để người dùng tự thao tác riêng tư như bên dưới.
+- Chưa có khóa và muốn tạo: chỉ khi người dùng xác nhận mới mở https://aistudio.google.com/api-keys trong trình duyệt của họ. Gửi hướng dẫn bên dưới trước khi chuyển quyền điều khiển. Nếu agent không thể mở trang, đưa liên kết để người dùng tự mở.
+
+Hướng dẫn cho người dùng: tự đăng nhập Google. Trong API Keys, chọn Create API key, đặt tên “koDau Mac”, chọn dự án được phép dùng và tạo khóa. Nếu thiếu dự án, vào Dashboard → Projects → Import projects. Nếu đã có khóa phù hợp, có thể dùng luôn. Không cần bật thanh toán để làm theo hướng dẫn này. Hạn mức và phí tùy dự án, mô hình và lượt dùng.
+Khi người dùng đăng nhập hoặc thao tác với khóa, tạm dừng quan sát, chụp màn hình và điều khiển. Không đọc clipboard, khóa, tệp cấu hình hay nội dung ô mật khẩu. Không đưa khóa vào chat, lệnh, URL, nhật ký hoặc website koDau. Không tạo tài khoản, đồng ý điều khoản hay bật thanh toán thay người dùng.
+Hướng dẫn họ bấm Copy ở AI Studio, chuyển về koDau, nhấn ⌘K nếu hộp thoại chưa mở rồi tự bấm “Dán từ Clipboard” cạnh “Google Gemini API Key”. Giữ khóa ẩn. Nếu đồng ý gửi yêu cầu thử có thể tính phí, chọn “Kiểm tra kết nối (Test Gemini)”. Khi thành công, bấm “Lưu & Bắt đầu dùng Gemini”. Lưu khóa sẽ bật lại Gemini nếu trước đó dùng ngoại tuyến. Hỏi kết quả thành công hay mã lỗi đã bỏ thông tin riêng tư. Nếu lỗi, xem https://kodau.mttp.com.vn/gemini.html#faq
+Khi dùng Gemini, văn bản hoặc âm thanh cần xử lý được gửi đến Google. Nếu muốn chép lời, chọn mô hình Gemini ở Giọng nói và để người dùng tự cấp quyền mic khi cần.
+Hướng dẫn chi tiết: https://kodau.mttp.com.vn/gemini.html
+
+## 5. Kiểm tra cùng người dùng
+Trong Ghi chú, chọn Kodau và thử VNI với tie6ng1 Vie6t5 hoặc Telex với tieengs Vieetj. Kết quả mong đợi là “tiếng Việt”.
+Nếu người dùng đã bật Gemini và muốn thử chép lời, mời họ tự giữ Control + Option + D, nói một câu mẫu rồi thả phím trong ô văn bản thường. Không tự thu âm.
+Tóm tắt bước đã xác minh, bước người dùng còn cần làm và cách mở lại koDau. Không ghi lại thông tin xác thực.

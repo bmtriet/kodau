@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cài koDau bằng AI agent trên Mac</title>
+<meta name="description" content="Sao chép một liên kết để AI agent hướng dẫn tải, kiểm tra và cài koDau. Tự kết nối Gemini trên Mac hoặc dùng ngoại tuyến.">
+<link rel="canonical" href="https://kodau.mttp.com.vn/cai-bang-agent.html">
+<link rel="icon" href="assets/mark.svg"><link rel="stylesheet" href="style.css?v=author"><link rel="stylesheet" href="agent.css">
+<script defer src="agent.js"></script></head>
+<body class="agent-page">
+<header class="wrap nav"><a class="logo" href="./"><img src="assets/mark.svg" alt="">koDau</a><a class="btn install" href="./#tai-ve">Tự cài trên Mac</a></header>
+<main class="wrap">
+<section class="handoff">
+<div><div class="eyebrow">koDau cho macOS 14+</div>
+<h1>Cài koDau cùng<br><span>AI agent của bạn.</span></h1>
+<p>Chép liên kết rồi dán vào cuộc trò chuyện với agent. Agent có quyền thao tác trên Mac có thể giúp tải và kiểm tra bộ cài. Nếu chỉ hỗ trợ chat, agent sẽ hướng dẫn bạn từng bước.</p></div>
+<div class="agent-card">
+<div class="agent-caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15l8-8m-5-1 2-2a5 5 0 017 7l-3 3m-4 4-2 2a5 5 0 01-7-7l3-3"/></svg>Liên kết cho agent</div>
+<a class="agent-url" href="agent.txt" target="_blank" rel="noopener">https://kodau.mttp.com.vn/agent.txt</a>
+<div class="copy-tools">
+<button class="btn primary" data-copy="link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 00-1-1H5a2 2 0 00-2 2v9a1 1 0 001 1h1"/></svg>Chép liên kết</button>
+<button class="btn film" data-copy="request">Chép kèm lời nhờ</button>
+</div>
+<div class="copy-state" role="status">Bạn chỉ gửi đường dẫn. Giữ kín khóa Gemini.</div>
+<details><summary>Xem lời nhờ gửi agent</summary><p id="request-text"></p></details>
+<noscript>Mở liên kết phía trên và sao chép địa chỉ vào chat với agent.</noscript>
+</div>
+</section>
+<div class="agent-warning"><strong>Beta 5 chưa ký Developer ID và chưa được Apple công chứng.</strong> macOS có thể chặn bộ cài. Nếu bị chặn, hãy giữ nguyên bảo mật và chờ bản đã ký. Bạn tự xác nhận cài đặt trên Mac và đăng nhập lại sau khi cài.</div>
+<section id="gemini" class="agent-config">
+<div><div class="eyebrow">Sau khi cài</div><h2>Bạn đã có khóa Gemini chưa?</h2>
+<p>Để thêm dấu hoặc chép lời bằng Gemini, bạn cần khóa API riêng từ Google AI Studio. Bạn cũng có thể gõ ngoại tuyến.</p>
+<p><a href="gemini.html">Xem hướng dẫn và chi phí Gemini →</a></p></div>
+<div class="agent-choice">
+<div role="group" aria-label="Chọn cách thiết lập"><button aria-pressed="false" aria-controls="existing">Đã có khóa</button><button aria-pressed="false" aria-controls="new-key">Chưa có</button><button aria-pressed="false" aria-controls="offline">Ngoại tuyến</button></div>
+<p id="choose-hint">Chọn một phương án để xem các bước tiếp theo. Trang này không nhận khóa API.</p>
+<div id="existing" hidden><h3>Điền khóa ngay trong koDau</h3>
+<p>Mở koDau và nhấn <kbd>⌘ K</kbd>. Sao chép khóa của bạn rồi bấm <strong>Dán từ Clipboard</strong> bên cạnh ô Google Gemini API Key.</p></div>
+<div id="new-key" hidden><h3>Tạo khóa của bạn</h3>
+<p>Đăng nhập Google, chọn <strong>Create API key</strong>, đặt tên “koDau Mac” và chọn dự án. Tạo khóa rồi bấm <strong>Copy</strong>. Trong koDau, nhấn <kbd>⌘ K</kbd> rồi bấm <strong>Dán từ Clipboard</strong>.</p>
+<a class="btn primary" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Mở Google AI Studio ↗</a></div>
+<div id="offline" hidden><h3>Gõ ngay trên máy</h3>
+<p>Trong koDau, chọn <strong>Dùng 100% Offline trước</strong>. Bạn có thể gõ VNI, Telex và dùng từ điển trên máy. Khi muốn dùng Gemini, mở lại bằng <kbd>⌘ K</kbd>. Chép lời cần kết nối mạng.</p></div>
+<p id="agent-test" hidden>Chọn <strong>Kiểm tra kết nối</strong> rồi <strong>Lưu &amp; Bắt đầu dùng Gemini</strong> khi thành công. Google có thể tính phí. Để chép lời, chọn Gemini trong mục Giọng nói.</p>
+</div>
+</section>
+<p class="key-reminder">Khi đăng nhập và sao chép khóa, hãy tạm dừng chia sẻ màn hình với agent. Chỉ dán khóa vào koDau trên Mac. Đừng gửi khóa hay mật khẩu vào chat.</p>
+</main>
+<footer class="wrap"><a href="./">← Trang chủ</a><span>© 2026 koDau</span><a href="agent.txt">Đọc chỉ dẫn cho agent</a><a href="./#tai-ve">Tải cho Mac</a></footer>
+</body></html>
