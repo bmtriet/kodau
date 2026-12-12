@@ -54,13 +54,14 @@ addEventListener('pointermove',e=>{x=e.clientX/innerWidth-.5;y=e.clientY/innerHe
 document.addEventListener('visibilitychange',run)
 new ResizeObserver(size).observe(canvas)
 const box=$('#type'),out=$('#result'),cursor=$('#caret'),board=$('.board'),modes=all('.switch button')
+let composingWord=null
 let mode=0,loop=0,reset=0,step=0,sample=0,custom=false,lit
-const sets=[['Toi yeu tieng Viet','Hom nay troi dep qua','Hen ban di ca phe','Toi di lam va review code','Chao ban, toi muon ban cai ban'],['To6i ye6u tie6ng1 Vie6t5','Xin cha2o ba5n','Bo65 go4 tie6ng1 Vie6t5'],['Tooi yeeu tieengs Vieetj','Xin chaof banj','Booj gox tieengs Vieetj']]
+const sets=[['Toi yeu tieng Viet','Hom nay troi dep qua','Hen ban di ca phe','Toi di lam va review code','Chao ban, toi muon ban cai ban'],['tie6ng1 Vie6t5','To6i ye6u tie6ng1 Vie6t5','Xin cha2o ba5n','Bo65 go4 tie6ng1 Vie6t5'],['tieengs Vieetj','Tooi yeeu tieengs Vieetj','Xin chaof banj','Booj gox tieengs Vieetj']]
 const hints=['Thử “xin chao Viet Nam” hoặc nhập câu của bạn. Vốn từ mẫu có giới hạn.','Gõ tie6ng1 Vie6t5 để viết “tiếng Việt”.','Gõ tieengs Vieetj để viết “tiếng Việt”.']
 const measurer=document.createElement('canvas').getContext('2d')
 function redraw(){
  box.style.height='auto';box.style.height=box.scrollHeight+'px'
- out.textContent=box.value?koDauDemo(box.value,mode):'…'
+ out.textContent=mode?'':box.value?koDauDemo(box.value,0):'…'
  let s=getComputedStyle(box)
  measurer.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily
  let l=measurer.measureText(box.value).width+(parseFloat(s.letterSpacing)||0)*box.value.length
@@ -74,20 +75,24 @@ function light(c){
 }
 function stop(){clearTimeout(loop);cursor.hidden=true;lit?.classList.remove('lit')}
 function play(first=false){
- stop();custom=false
+ stop();custom=false;composingWord=null
  const str=sets[mode][sample];step=first||still?str.length:0
  function write(){
-  box.value=str.slice(0,step);redraw()
+  const prefix=str.slice(0,step)
+  box.value=mode?koDauDemo(prefix,mode):prefix
+  redraw()
   if(still)return
   if(step>0&&!first)light(str[step-1])
-  if(step++<str.length)loop=setTimeout(write,90)
+  if(step++<str.length)loop=setTimeout(write,mode?175:90)
   else loop=setTimeout(next,4300)
  }
  write()
 }
 function next(){sample=(sample+1)%sets[mode].length;play()}
 function change(m){
- mode=m;sample=0
+ mode=m;sample=0;composingWord=null
+ $('.editor').classList.toggle('inline-mode',m!==0)
+ $('.editor label').firstChild.textContent=m?'Gõ trực tiếp ':'Bạn gõ '
  modes.forEach((b,i)=>b.setAttribute('aria-pressed',m===i))
  $('#tip').textContent=hints[m]
  board.replaceChildren()
@@ -104,7 +109,26 @@ function enter(){
  if(!custom){stop();custom=true;box.select()}
 }
 box.onfocus=()=>{if(!custom){enter();requestAnimationFrame(()=>box.select())}}
-box.oninput=e=>{stop();custom=true;redraw();light(e.data?.slice(-1))}
+// Keep keystrokes only for the current word. Never replay text pasted or
+// committed by an OS input method, or convert the rest of an edited sentence.
+function composeAtCaret(e){
+ const prior=composingWord
+ composingWord=null
+ if(!mode||e.isComposing||e.inputType!=='insertText'||!e.data||!/^[a-z0-9]$/i.test(e.data))return
+ const end=box.selectionStart
+ if(end!==box.selectionEnd||box.value[end-1]!==e.data)return
+ const before=box.value.slice(0,end-1)
+ const word=before.match(/[\p{L}\p{M}\d]+$/u)?.[0]||''
+ const start=before.length-word.length
+ const continued=prior&&prior.start===start&&prior.rendered===word
+ const raw=(continued?prior.raw:word)+e.data
+ const rendered=koDauDemo(raw,mode)
+ if(rendered!==word+e.data)box.setRangeText(rendered,start,end,'end')
+ composingWord={start,raw,rendered}
+}
+box.oncompositionstart=()=>{composingWord=null}
+box.onblur=()=>{composingWord=null}
+box.oninput=e=>{stop();custom=true;composeAtCaret(e);redraw();light(e.data?.slice(-1))}
 $('#try').onclick=e=>{e.preventDefault();$('#go-thu').scrollIntoView({block:'center'});box.focus({preventScroll:true});box.select()}
 box.onkeydown=e=>{if(e.key==='Escape'){box.blur();play(true)}}
 window.addEventListener('resize',redraw)
