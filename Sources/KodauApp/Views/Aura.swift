@@ -181,6 +181,25 @@ struct AuraArtwork: View {
         }
     }
 
+    private func ringPath(_ ring: Int, time t: Double) -> Path {
+        let f = Double(ring)
+        let height = 0.70 + 0.14 * cos(f + t * 0.7)
+        let rotation = f * 0.86 + 0.48 * sin(t + f)
+        let c = cos(rotation), s = sin(rotation)
+        var path = Path()
+        for i in 0...96 {
+            let a = Double(i) * Double.pi / 48
+            let wave = 0.11 * sin(3 * a + t + f * 1.7)
+            let radius = 0.74 + wave + 0.1 * cos(2 * a - t + f)
+            let x = cos(a) * radius
+            let y = sin(a) * radius * height
+            let point = CGPoint(x: x * c - y * s, y: y * c + x * s)
+            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.closeSubpath()
+        return path
+    }
+
     private func orb(_ ctx: inout GraphicsContext, _ t: Double) {
         let ball = Path(ellipseIn: CGRect(x:-1,y:-1,width:2,height:2))
         halo(&ctx, 0,0,1.6,Aura.iris,0.7)
@@ -192,19 +211,15 @@ struct AuraArtwork: View {
             halo(&g, 0.55, -0.35, 0.92, Color(hex:0xFA69D6), 0.95)
             for ring in 0..<4 {
                 let tint = [Aura.ice, Aura.rose, Aura.iris, Color.white][ring]
-                var path = Path()
-                for i in 0...96 {
-                    let a = CGFloat(i)*CGFloat.pi/48
-                    let f = CGFloat(ring)
-                    let radius = 0.74 + 0.11*sin(3*a + t + f*1.7) + 0.1*cos(2*a-t+f)
-                    let x = cos(a)*radius
-                    let y = sin(a)*radius*(0.70 + 0.14*cos(f+t*0.7))
-                    let rotation = f*0.86 + 0.48*sin(t+f)
-                    let p = CGPoint(x:x*cos(rotation)-y*sin(rotation), y:y*cos(rotation)+x*sin(rotation))
-                    if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-                }
-                path.closeSubpath()
-                let fill = GraphicsContext.Shading.linearGradient(Gradient(colors: [.white.opacity(0.95), tint.opacity(0.16), tint.opacity(0.95), .white.opacity(0.68)]), startPoint: CGPoint(x:-0.75,y:-0.55), endPoint: CGPoint(x:0.7,y:0.5))
+                let path = ringPath(ring, time: t)
+                let colors: [Color] = [
+                    .white.opacity(0.95), tint.opacity(0.16), tint.opacity(0.95), .white.opacity(0.68)
+                ]
+                let fill = GraphicsContext.Shading.linearGradient(
+                    Gradient(colors: colors),
+                    startPoint: CGPoint(x: -0.75, y: -0.55),
+                    endPoint: CGPoint(x: 0.7, y: 0.5)
+                )
                 g.stroke(path, with:.color(tint.opacity(0.16)), lineWidth:0.16)
                 g.stroke(path, with:fill, lineWidth:ring == 3 ? 0.022 : 0.062)
             }
