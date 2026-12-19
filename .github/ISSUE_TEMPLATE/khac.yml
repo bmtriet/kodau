@@ -1,0 +1,23 @@
+name: Báo lỗi khác hoặc đề xuất tính năng
+description: Chép lời, giao diện, cài đặt, tính năng mới hoặc tài liệu.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Chỉ chia sẻ dữ liệu giả. Không đính kèm bản ghi âm, cấu hình, thông tin thanh toán hay khóa API.
+        [Báo lỗi bảo mật riêng](https://github.com/bmtriet/kodau/blob/main/SECURITY.md).
+  - type: textarea
+    id: need
+    attributes:
+      label: Bạn muốn làm gì và gặp khó khăn ở đâu?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Các bước tái hiện hoặc ví dụ sử dụng
+      description: Nếu là lỗi, ghi phiên bản koDau, macOS và ứng dụng.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Bạn mong kết quả thế nào?

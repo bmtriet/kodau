@@ -1,6 +1,6 @@
 # Checklist chạy thử Kodau trên máy thật (~10 phút)
 
-Chạy sau mỗi thay đổi lớn. Ghi ✅ / ❌ kèm ghi chú (app đang gõ, chữ gõ vào, chữ nhận được).
+Dùng dữ liệu giả. Chỉ thử phần cài đặt trên máy thử nghiệm. Phần B kiểm tra chế độ cũ khi đã bật chặn phím toàn hệ thống. Đường gõ mặc định dùng nguồn nhập Kodau và không cần quyền Trợ năng. Ghi ✅ / ❌ kèm ghi chú (app đang gõ, chữ gõ vào, chữ nhận được).
 Gõ trong **TextEdit** trước, sau đó lặp lại các mục quan trọng trong **Chrome** và một app chat (Slack/Messenger).
 
 ## A. Cài đặt & quyền
@@ -8,7 +8,7 @@ Gõ trong **TextEdit** trước, sau đó lặp lại các mục quan trọng tr
 | # | Bước | Kỳ vọng | Kết quả |
 |---|------|---------|---------|
 | A1 | `make install`, mở Kodau.app | Thanh menu hiện `KD`, Dashboard mở | |
-| A2 | Cài đặt hệ thống → Quyền riêng tư → Trợ năng: bật Kodau | Menu báo "Bộ gõ toàn hệ thống: Đang hoạt động" | |
+| A2 | Chỉ với chế độ cũ, vào Cài đặt hệ thống → Quyền riêng tư → Trợ năng: bật Kodau | Menu báo "Bộ gõ toàn hệ thống: Đang hoạt động" | |
 | A3 | Build lại (`make app`), mở lại Kodau.app | **Quyền Trợ năng vẫn còn** (không phải bật lại) | |
 
 ## B. Gõ qua Kodau.app (layout ABC, chế độ Thông minh)

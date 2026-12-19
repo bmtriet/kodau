@@ -1,0 +1,44 @@
+name: Báo lỗi gõ hoặc thêm dấu
+description: Góp một ví dụ khi koDau hiểu sai câu bạn muốn viết.
+title: "[Bộ gõ] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hãy dùng ví dụ tự soạn. Không gửi khóa API, mã máy hoặc nội dung riêng tư.
+        [Báo lỗi bảo mật qua kênh riêng](https://github.com/bmtriet/kodau/blob/main/SECURITY.md).
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Kiểu gõ
+      options:
+        - Thông minh
+        - VNI
+        - Telex
+        - Khác
+    validations:
+      required: true
+  - type: textarea
+    id: keys
+    attributes:
+      label: Chuỗi phím ban đầu và thao tác chốt từ
+      placeholder: Gõ minh muon dat ban toi nay rồi nhấn Option + Space
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: koDau đã viết gì?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Bạn muốn viết gì?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Phiên bản koDau, macOS, ứng dụng và chế độ AI
+      placeholder: koDau 1.2.0 beta 5, macOS 15, TextEdit, ngoại tuyến

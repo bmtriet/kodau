@@ -1,5 +1,11 @@
 # Lịch sử thay đổi của Kodau
 
+## Mở mã nguồn · 19/12/2026
+
+- Công bố mã nguồn koDau theo GPL-3.0-only. Bổ sung hướng dẫn đóng góp, mẫu báo lỗi tiếng Việt và kênh báo lỗi bảo mật riêng.
+- Thêm quy trình build, kiểm thử và đo độ chính xác ngoại tuyến trên macOS cho các thay đổi vào nhánh main.
+- Giữ nguyên bộ cài 1.2.0 beta 5 và các gói Free, Premium.
+
 ## 1.2.0 beta 5 — 12/12/2026
 
 - Free học tối đa 500 từ gốc cá nhân. Biến thể dấu và chữ hoa không tốn thêm chỗ. Từ đã học, dữ liệu cũ vượt ngưỡng và khả năng gõ, sửa, xuất vẫn được giữ.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Báo lỗi bảo mật riêng
+    url: https://github.com/bmtriet/kodau/blob/main/SECURITY.md
+    about: Cách gửi thông tin nhạy cảm trực tiếp cho người duy trì.
+  - name: Hỗ trợ kích hoạt Premium
+    url: https://kodau.mttp.com.vn/premium.html
+    about: Xem cách liên hệ riêng. Đừng đăng mã máy và giao dịch lên GitHub.
